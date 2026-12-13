@@ -6,7 +6,7 @@ Unhabit помогает отказаться от вредных привыче
 
 ## Состояние проекта
 
-Завершены этапы 2 и 2.1. Согласованы [правила и критерии](docs/demo-decisions.md) и [архитектура приложения](docs/architecture.md). [Сценарии OpenSpec](openspec/changes/demo-behavior/proposal.md) готовы к подготовке независимой приёмки. Для запуска нужны Node.js и браузер. [Инструкция запуска и сброса](prototype/README.md) · [Открыть локальный прототип](http://127.0.0.1:8096/) · [Текущее состояние](docs/status.md).
+Завершены этапы 2, 2.1 и 3.0. Согласованы [правила и критерии](docs/demo-decisions.md) и [архитектура приложения](docs/architecture.md). [Сценарии OpenSpec](openspec/changes/demo-behavior/proposal.md) готовы к подготовке независимой приёмки. Для запуска нужны Node.js и браузер. [Инструкция запуска и сброса](prototype/README.md) · [Открыть локальный прототип](http://127.0.0.1:8096/) · [Текущее состояние](docs/status.md).
 
 Приложение на React и Python запланировано на следующие этапы. Проект также служит экспериментом с разработкой по спецификациям (SDD) и передачей задач между ИИ-агентами.
 
@@ -25,14 +25,12 @@ Unhabit помогает отказаться от вредных привыче
 
 Из корня при установленном mise проверь содержимое `mise.toml`, затем выполни команды. При уже доверенном файле повторять `mise trust` не требуется.
 
-~~~sh
+~~~powershell
 mise trust ./mise.toml
 mise install
 mise exec -- pnpm install --frozen-lockfile
-mise exec -- pnpm exec openspec status --change demo-behavior
-mise exec -- pnpm exec openspec validate demo-behavior --strict
-mise exec -- node --check prototype/app.js
+mise run check
 git diff --check
 ~~~
 
-Проверки выполняются без IDE и MCP. Команды для эталонной приёмки появятся на этапе 3.
+`mise run check` выполняет строгую валидацию `demo-behavior`, проверяет ID и шаги сценариев, покрытие решений Р-01–Р-45, Markdown с локальными ссылками и якорями и синтаксис `prototype/app.js`. Доступность внешних URL проверяется отдельно. Для запуска достаточно терминала. Команды эталонной приёмки появятся на этапе 3.1.

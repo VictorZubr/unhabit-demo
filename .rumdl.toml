@@ -1,0 +1,8 @@
+[global]
+# Сохраняем абзацы без принудительного переноса и пропускаем сторонние навыки.
+disable = ["MD013"]
+exclude = [".agents/skills/**"]
+extend-enable = ["MD051", "MD057"]
+
+[MD051]
+anchor-style = "github"
