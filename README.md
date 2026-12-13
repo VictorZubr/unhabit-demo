@@ -6,7 +6,7 @@ Unhabit помогает отказаться от вредных привыче
 
 ## Состояние проекта
 
-Владелец утвердил интерактивный прототип на HTML, CSS и JavaScript. Этап 1 завершён. Для запуска нужны Node.js и браузер. [Инструкция запуска и сброса](prototype/README.md) · [Открыть локальный прототип](http://127.0.0.1:8096/) · [Текущее состояние](docs/status.md).
+Этап 2 завершён. Владелец утвердил [правила и критерии](docs/demo-decisions.md). [Сценарии OpenSpec](openspec/changes/demo-behavior/proposal.md) готовы к подготовке независимой приёмки. Для запуска нужны Node.js и браузер. [Инструкция запуска и сброса](prototype/README.md) · [Открыть локальный прототип](http://127.0.0.1:8096/) · [Текущее состояние](docs/status.md).
 
 Приложение на React и Python запланировано на следующие этапы. Проект также служит экспериментом с разработкой по спецификациям (SDD) и передачей задач между ИИ-агентами.
 
@@ -20,4 +20,18 @@ Unhabit помогает отказаться от вредных привыче
 - [Сравнение подходов к разработке с агентами](docs/agent-methods.md)
 - [Инструкции для агента](AGENTS.md)
 
-Команды запуска выполняются из корня репозитория без привязки к IDE или MCP-клиенту.
+## Проверка спецификации
+
+Из корня при установленном mise проверь содержимое `mise.toml`, затем выполни команды. При уже доверенном файле повторять `mise trust` не требуется.
+
+~~~sh
+mise trust ./mise.toml
+mise install
+mise exec -- pnpm install --frozen-lockfile
+mise exec -- pnpm exec openspec status --change demo-behavior
+mise exec -- pnpm exec openspec validate demo-behavior --strict
+mise exec -- node --check prototype/app.js
+git diff --check
+~~~
+
+Проверки выполняются без IDE и MCP. Команды для эталонной приёмки появятся на этапе 3.

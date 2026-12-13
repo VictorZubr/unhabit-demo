@@ -147,7 +147,7 @@ input:focus, textarea:focus, select:focus {
 #code { font-size: 1.4rem; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
 
 /* Сегодня */
-.date, .actions, .result, .undo {
+.date, .actions, .result, .pending:not([hidden]) {
   display: flex;
   align-items: center;
 }
@@ -177,7 +177,8 @@ main:has(#today:not([hidden])) { margin-block: 20px; }
 .open-plan:hover { background: #d3e6d8; }
 /* Make the name and preview part of the same target as the plan button. */
 .open-plan::after { content: ""; position: absolute; inset: 0; }
-.mark, .marked, .remove, .undos { position: relative; }
+.mark, .marked, .remove, .pending, .unavailable { position: relative; }
+.unavailable { color: var(--muted); font-size: .88rem; }
 .mark { border-color: #b2beb4; }
 .marked { color: var(--green); font-size: .94rem; font-weight: 500; text-align: center; }
 .actions .remove { margin-left: auto; width: 44px; padding: 0; flex: none; }
@@ -186,7 +187,8 @@ main:has(#today:not([hidden])) { margin-block: 20px; }
 #empty:not([hidden]) ~ #add { margin-top: 0; }
 #limit { margin-top: 14px; }
 #definition, #address { color: var(--muted); margin-top: 5px; white-space: pre-wrap; }
-.undo {
+.pending {
+  flex-wrap: wrap;
   justify-content: space-between;
   padding: 6px 12px 6px 18px;
   background: var(--ink);
@@ -196,15 +198,22 @@ main:has(#today:not([hidden])) { margin-block: 20px; }
   gap: 8px;
   font-size: .94rem;
 }
-.undo button { color: white; font-weight: 600; }
-.undo button:hover { background: #385244; }
-.undo span { font-variant-numeric: tabular-nums; }
+.pending button { color: white; font-weight: 600; padding-inline: 8px; }
+.pending button:hover { background: #385244; }
+.pending span { font-variant-numeric: tabular-nums; }
+.pending div:not([hidden]) { display: flex; flex-wrap: wrap; }
+small { font-weight: 400; color: var(--muted); }
+#edit-form label:not(:first-child) { margin-top: 16px; }
+#load-warning { margin-bottom: 20px; }
+#load-warning p { margin-bottom: 8px; }
+button:disabled { cursor: default; opacity: .65; }
 /* Настройки и обратная связь */
 .row { justify-content: flex-start; min-height: 50px; display: flex; padding-inline: 10px; margin-left: -10px; }
 .account { border-top: 1px solid var(--line); padding-top: 24px; margin-top: 22px; }
 #address { margin-bottom: 10px; }
 #notice {
   position: fixed;
+  z-index: 1;
   bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
@@ -279,6 +288,9 @@ dialog h2 { font-size: 1.35rem; letter-spacing: -.02em; }
   footer { justify-content: flex-end; }
 }
 @media (max-width: 600px) {
+  .pending { gap: 0; padding: 10px 8px 4px; }
+  .pending span { padding-inline: 8px; font-size: .875rem; }
+  .pending div { width: 100%; justify-content: space-between; }
   main { margin-top: 24px; }
   main form { gap: 20px; margin-top: 24px; }
   .intro { font-size: 1rem; }
