@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unhabit</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="gear" viewBox="0 0 24 24">
+      <path d="m9.5 3 .6-1h3.8l1 2.8 2 .9 2.6-1 2 3.5-2 2.2v3.2l2 2.2-2 3.5-2.6-1-2 .9-1 2.8h-3.8l-1-2.8-2-.9-2.6 1-2-3.5 2-2.2v-3.2l-2-2.2 2-3.5 2.6 1 2-.9Z"/>
+      <circle cx="12" cy="12" r="3.5"/>
+    </symbol>
+    <symbol id="sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/>
+    </symbol>
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M5 21V5q0-2 2-2h10q2 0 2 2v16l-7-4.5Z"/></symbol>
+    <symbol id="flag" viewBox="0 0 24 24"><path d="M5 22V4c6-5 9 4 15 0v10c-6 4-9-5-15 0"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18"/>
+    </symbol>
+    <symbol id="sliders" viewBox="0 0 24 24">
+      <path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+    </symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="exit" viewBox="0 0 24 24"><path d="M10 3H5q-2 0-2 2v14q0 2 2 2h5m-1-9h12m-5-5 5 5-5 5"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+  </svg>
+
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <path d="M5 8v11a12 12 0 0 0 24 0v-3" stroke-width="5"/>
+        <path fill="currentColor" stroke="none" d="M16 17C15 7 22 2 32 2c-1 9-6 15-16 15"/>
+      </svg>Unhabit
+    </div>
+    <button id="settings-button" class="quiet" hidden>
+      <svg aria-hidden="true"><use href="#gear"/></svg>Настройки
+    </button>
+    <button id="back" class="quiet" hidden>
+      <svg aria-hidden="true" class="reverse"><use href="#arrow"/></svg>Сегодня
+    </button>
+  </header>
+
+  <main>
+    <p id="storage-error" role="alert"></p>
+    <section id="login" hidden>
+      <h1 tabindex="-1">Вход в Unhabit</h1>
+      <p class="intro">Реши заранее, что сделаешь, когда потянет к привычке. Твой план будет под рукой.</p>
+      <form id="email-form" novalidate>
+        <div>
+          <label for="email">Электронная почта</label>
+          <input type="email" id="email" required autocomplete="email" placeholder="name@example.com" aria-describedby="email-error">
+          <p id="email-error" class="error"></p>
+        </div>
+        <button class="primary">Получить код <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </form>
+      <p class="note">Это прототип. Используй вымышленную почту.</p>
+    </section>
+
+    <section id="verify" hidden>
+      <h1 tabindex="-1">Проверь почту</h1>
+      <p class="intro">Отправили код на <strong id="recipient"></strong></p>
+      <button id="change-email" class="link">Изменить почту</button>
+      <p class="hint">В демо письмо не придёт. Тестовый код <strong id="test-code"></strong></p>
+      <form id="code-form" novalidate>
+        <div>
+          <label for="code">Код из письма</label>
+          <input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" required aria-describedby="code-error">
+          <p id="code-error" class="error"></p>
+        </div>
+        <button class="primary">Войти <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </form>
+      <button id="resend" class="link">Отправить код ещё раз</button>
+    </section>
+
+    <section id="create" hidden>
+      <h1 tabindex="-1">Новая привычка</h1>
+      <p class="intro">Выбери одну привычку, от которой хочешь отказаться.</p>
+      <form id="habit-form" novalidate>
+        <div>
+          <label for="name">Название привычки</label>
+          <input id="name" required placeholder="Без ленты в постели" aria-describedby="name-error">
+          <p id="name-error" class="error"></p>
+        </div>
+        <div>
+          <label for="episode">Что считать эпизодом</label>
+          <textarea id="episode" rows="2" required placeholder="Лёг в кровать и открыл соцсеть" aria-describedby="episode-error"></textarea>
+          <p id="episode-error" class="error"></p>
+        </div>
+        <div>
+          <label for="plan">Мой план</label>
+          <p class="hint" id="plan-hint">Что ты сделаешь, когда потянет к привычке?</p>
+          <textarea id="plan" rows="3" required placeholder="Отложу телефон и прочту одну страницу книги" aria-describedby="plan-hint plan-error"></textarea>
+          <p id="plan-error" class="error"></p>
+        </div>
+        <p class="error save-error" role="alert"></p>
+        <button class="primary">Создать привычку</button>
+      </form>
+    </section>
+
+    <section id="today" hidden>
+      <div class="date"><svg aria-hidden="true"><use href="#sun"/></svg>Сегодня, <time id="date"></time></div>
+      <h1 id="habit-title" tabindex="-1"></h1>
+      <button id="expand" class="link" aria-controls="habit-title" aria-expanded="false" hidden>Показать название целиком</button>
+      <section class="plan-block">
+        <h2><svg aria-hidden="true"><use href="#bookmark"/></svg>Мой план</h2>
+        <p id="my-plan"></p>
+      </section>
+      <div class="day">
+        <div>
+          <h2>Что считать эпизодом</h2>
+          <p id="definition"></p>
+        </div>
+        <button id="mark"><svg aria-hidden="true"><use href="#flag"/></svg>Оступился</button>
+        <p id="marked" tabindex="-1" hidden>Эпизод отмечен</p>
+      </div>
+      <div id="undos"></div>
+      <section class="result">
+        <svg aria-hidden="true"><use href="#calendar"/></svg>
+        <div>
+          <h2>Дни без отмеченных эпизодов</h2>
+          <p id="period"></p>
+        </div>
+        <strong id="score"></strong>
+      </section>
+    </section>
+
+    <section id="settings" hidden>
+      <h1 tabindex="-1">Настройки</h1>
+      <form id="edit-form" novalidate>
+        <div>
+          <label for="edit">Мой план</label>
+          <textarea id="edit" rows="3" required aria-describedby="edit-error"></textarea>
+          <p id="edit-error" class="error"></p>
+        </div>
+        <p class="error save-error" role="alert"></p>
+        <button class="primary">Сохранить план</button>
+      </form>
+      <button class="row danger" id="delete-habit"><svg aria-hidden="true"><use href="#trash"/></svg>Удалить привычку</button>
+      <div class="account">
+        <h2>Аккаунт</h2>
+        <p id="address"></p>
+        <button class="row" id="logout"><svg aria-hidden="true"><use href="#exit"/></svg>Выйти из аккаунта</button>
+        <button class="row danger" id="delete-account"><svg aria-hidden="true"><use href="#trash"/></svg>Удалить аккаунт</button>
+      </div>
+    </section>
+    <noscript>Для работы прототипа включи JavaScript.</noscript>
+  </main>
+
+  <footer>
+    <button class="quiet" id="open-demo" aria-haspopup="dialog">
+      <svg aria-hidden="true"><use href="#sliders"/></svg>Демо<span id="clock-badge"></span>
+    </button>
+  </footer>
+  <div id="notice" role="status"></div>
+
+  <dialog id="demo" aria-labelledby="demo-title">
+    <div class="drawer-header">
+      <h2 id="demo-title">Управление демо</h2>
+      <button class="quiet" id="close-demo" aria-label="Закрыть панель" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
+    </div>
+    <div class="group">
+      <button id="new-user">Новый пользователь</button>
+      <p id="demo-code"></p>
+      <label class="check"><input type="checkbox" id="fail">Ошибка при следующем сохранении</label>
+    </div>
+    <div class="group">
+      <h3>Без ленты в постели</h3>
+      <label for="history">История примера</label>
+      <select id="history">
+        <option value="1">Первый день</option>
+        <option value="9" selected>День 9 · 8 дней без отметок</option>
+        <option value="10">День 10 · отметка на 9-й день</option>
+        <option value="31">День 31 · отметка в первый день</option>
+        <option value="32">День 32 · отметка в первый день</option>
+        <option value="mixed">День 38 · несколько отметок</option>
+      </select>
+      <button id="load-example" class="primary">Загрузить пример</button>
+      <p>Пример заменит только данные demo@example.com и вернёт часы к местному времени.</p>
+    </div>
+    <div class="group">
+      <h3>Время <time id="clock"></time></h3>
+      <div class="controls">
+        <button id="pause"></button>
+        <button id="next-day">Следующий день</button>
+        <button id="four">+4 секунды</button>
+        <button id="ten">+10 секунд</button>
+      </div>
+      <button id="midnight">Остановить в 23:59:57</button>
+      <label class="check"><input type="checkbox" id="allow">Разрешить отмену после полуночи в пределах 10 секунд</label>
+    </div>
+    <button class="danger" id="reset">Сбросить демоданные</button>
+  </dialog>
+
+  <dialog id="confirm" aria-labelledby="question" aria-describedby="consequence">
+    <h2 id="question"></h2>
+    <p id="consequence"></p>
+    <form method="dialog">
+      <button value="cancel" autofocus>Отмена</button>
+      <button id="accept" class="destructive" value="accept"></button>
+    </form>
+  </dialog>
+</body>
+</html>
