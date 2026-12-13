@@ -49,7 +49,7 @@
 
 ### Пользовательский сценарий
 
-```
+```text
 1. Зашёл → ввёл почту → получил код → вошёл
 2. Создал одну привычку воздержания:
    • название (например «Без ленты в постели»)
@@ -130,7 +130,7 @@ urges (
 
 ## API — около 10 эндпоинтов
 
-```
+```text
 POST /auth/request-code      { email }        → 202
 POST /auth/verify-code       { email, code }  → 200 + JWT
 POST /auth/logout                             → 204
@@ -181,7 +181,7 @@ DELETE /users/me                              → 204 (удаление акка
 
 ## Порядок сборки
 
-```
+```text
 1. Монорепо + mise + Docker Compose (PostgreSQL)
 2. packages/domain: computeWindow30 + тесты
 3. apps/api: миграции → таблицы → auth (код + JWT) → CRUD привычки и эпизодов

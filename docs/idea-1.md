@@ -38,9 +38,11 @@
 ## Что убрать
 
 ### Слой хранения и офлайн
+
 Dexie, IndexedDB, Workbox, Service Worker, PWA-манифест, установка на «Домой», онбординг Safari vs Home Screen, экспорт/импорт JSON, «Очистить это устройство».
 
 ### Синхронизация
+
 Облачный режим как отдельная сущность, согласие на загрузку, конфликты, слияние дублей шаблона, список ошибок синхронизации, лимит «больше пяти после синхронизации», повторное удаление аккаунта.
 
 ### Фичи продукта
@@ -64,7 +66,7 @@ Dexie, IndexedDB, Workbox, Service Worker, PWA-манифест, установ�
 
 ## Что остаётся
 
-```
+```text
 Вход по коду на почту
   ↓
 Онбординг: одна привычка воздержания
@@ -101,7 +103,7 @@ episodes     (id, habit_id, local_date, created_at,
 
 ## API
 
-```
+```text
 POST   /auth/request-code     { email }
 POST   /auth/verify-code      { email, code }  → Set-Cookie
 POST   /auth/logout
@@ -121,7 +123,7 @@ DELETE /me/habit/episode      → отмена, если день открыт
 
 ## Структура репозитория
 
-```
+```text
 apps/
   web/        React + Vite, typed fetch из contracts
   api/        Fastify + pg + Nodemailer
