@@ -48,6 +48,10 @@
 
   <main>
     <p id="storage-error" role="alert"></p>
+    <div id="load-warning" role="alert" hidden>
+      <p></p>
+      <button id="retry">Повторить</button>
+    </div>
     <section id="login" hidden>
       <h1 tabindex="-1">Вход в Unhabit</h1>
       <p class="intro">Реши заранее, что сделаешь, когда потянет к привычке. Твой план будет под рукой.</p>
@@ -66,7 +70,7 @@
       <h1 tabindex="-1">Проверь почту</h1>
       <p class="intro">Отправили код на <strong id="recipient"></strong></p>
       <button id="change-email" class="link">Изменить почту</button>
-      <p class="hint">В демо письмо не придёт. Тестовый код <strong id="test-code"></strong></p>
+      <p class="hint" id="test-code"></p>
       <form id="code-form" novalidate>
         <div>
           <label for="code">Код из письма</label>
@@ -78,22 +82,25 @@
       <button id="resend" class="link">Отправить код ещё раз</button>
     </section>
 
+    <section id="loading" hidden>
+      <h1 tabindex="-1">Сегодня</h1>
+    </section>
     <section id="create" hidden>
       <h1 tabindex="-1">Новая привычка</h1>
       <p class="intro">От какой привычки ты хочешь отказаться?</p>
       <form id="habit-form" novalidate>
         <div>
-          <label for="name">Название привычки</label>
+          <label for="name">Название привычки <small>до 50 символов</small></label>
           <input id="name" required placeholder="Без ленты в постели" aria-describedby="name-error">
           <p id="name-error" class="error"></p>
         </div>
         <div>
-          <label for="episode">Что считать эпизодом</label>
+          <label for="episode">Что считать эпизодом <small>до 200 символов</small></label>
           <textarea id="episode" rows="2" required placeholder="Лёг в кровать и открыл соцсеть" aria-describedby="episode-error"></textarea>
           <p id="episode-error" class="error"></p>
         </div>
         <div>
-          <label for="plan">Мой план</label>
+          <label for="plan">Мой план <small>до 300 символов</small></label>
           <p class="hint" id="plan-hint">Что ты сделаешь, когда потянет к привычке?</p>
           <textarea id="plan" rows="3" required placeholder="Отложу телефон и прочту одну страницу книги" aria-describedby="plan-hint plan-error"></textarea>
           <p id="plan-error" class="error"></p>
@@ -131,12 +138,19 @@
             <svg aria-hidden="true"><use href="#bookmark"/></svg>Открыть план
           </button>
           <button class="mark"><svg aria-hidden="true"><use href="#flag"/></svg>Оступился</button>
+          <span class="unavailable" hidden></span>
           <span class="marked" tabindex="-1" hidden>Эпизод отмечен</span>
           <button class="remove quiet" aria-haspopup="dialog" title="Удалить привычку">
             <svg aria-hidden="true"><use href="#trash"/></svg>
           </button>
         </div>
-        <div class="undos"></div>
+        <div class="pending" hidden>
+          <span></span>
+          <div>
+            <button class="quiet cancel-mark">Отменить</button>
+            <button class="quiet save-mark">Записать сейчас</button>
+          </div>
+        </div>
       </li>
     </template>
 
@@ -171,15 +185,21 @@
       </div>
       <h3>Что считать эпизодом</h3>
       <p id="definition"></p>
-      <button class="link" id="change-plan">Изменить план</button>
+      <button class="link" id="change-plan">Изменить привычку</button>
       <button class="primary" id="done">Понятно</button>
     </div>
     <form id="edit-form" novalidate hidden>
-      <label for="edit">Мой план</label>
-      <textarea id="edit" rows="5" required aria-describedby="edit-error"></textarea>
-      <p id="edit-error" class="error"></p>
+      <label for="edit-name">Название привычки <small>до 50 символов</small></label>
+      <input id="edit-name" required aria-describedby="edit-name-error">
+      <p id="edit-name-error" class="error"></p>
+      <label for="edit-episode">Что считать эпизодом <small>до 200 символов</small></label>
+      <textarea id="edit-episode" rows="2" required aria-describedby="edit-episode-error"></textarea>
+      <p id="edit-episode-error" class="error"></p>
+      <label for="edit-plan">Мой план <small>до 300 символов</small></label>
+      <textarea id="edit-plan" rows="4" required aria-describedby="edit-plan-error"></textarea>
+      <p id="edit-plan-error" class="error"></p>
       <p class="error save-error" role="alert"></p>
-      <button class="primary">Сохранить план</button>
+      <button class="primary">Сохранить изменения</button>
       <button class="link" type="button" id="cancel-edit">Отмена</button>
     </form>
   </dialog>
@@ -192,7 +212,19 @@
     <div class="group">
       <button id="new-user">Новый пользователь</button>
       <p id="demo-code"></p>
-      <label class="check"><input type="checkbox" id="fail">Ошибка при следующем сохранении</label>
+      <label for="fail">Ошибка следующей операции</label>
+      <select id="fail">
+        <option value="">Без ошибки</option>
+        <option value="code">Отправка кода</option>
+        <option value="load">Загрузка привычек</option>
+        <option value="create">Создание привычки</option>
+        <option value="edit">Редактирование привычки</option>
+        <option value="mark">Сохранение эпизода</option>
+        <option value="remove">Удаление привычки</option>
+        <option value="logout">Выход из аккаунта</option>
+        <option value="delete">Удаление аккаунта</option>
+      </select>
+      <button id="refresh-list">Обновить список</button>
     </div>
     <div class="group">
       <h3>Без ленты в постели</h3>
@@ -214,6 +246,7 @@
       <div class="controls">
         <button id="pause"></button>
         <button id="next-day">Следующий день</button>
+        <button id="one">+1 секунда</button>
         <button id="four">+4 секунды</button>
         <button id="ten">+10 секунд</button>
       </div>

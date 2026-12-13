@@ -6,16 +6,16 @@ const demoEmail = 'demo@example.com';
 const dayMs = 86400000;
 const undoMs = 10000;
 const habitLimit = 3;
-const dateFormat = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long' });
-const clockFormat = new Intl.DateTimeFormat('ru', {
+const dateFormat = () => new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long' });
+const clockFormat = () => new Intl.DateTimeFormat('ru', {
   day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
 });
 
 function initialState() {
   return {
-    accounts: {}, user: null, challenge: null,
+    accounts: {}, user: null, codes: {},
     clocks: { guest: null },
-    allowOvernight: true, failOnce: false
+    allowOvernight: true, failure: ''
   };
 }
 
@@ -25,7 +25,11 @@ function read() {
     // In the first prototype each account held a single habit or null.
     for (const [email, value] of Object.entries(saved.accounts)) {
       if (!Array.isArray(value)) saved.accounts[email] = value ? [value] : [];
+      saved.accounts[email].forEach((habit, i) => { habit.id ??= 'legacy-' + i; });
     }
+    saved.codes ??= {};
+    delete saved.challenge;
+    delete saved.failOnce;
     return saved;
   } catch {
     byId('storage-error').textContent = 'Не удалось прочитать данные. Проверь доступ к хранилищу браузера.';
@@ -35,6 +39,10 @@ function read() {
 
 let state = read();
 let screen;
+let recipient;
+const pending = new Map(); // Only this tab owns unsent actions.
+const findHabit = id => currentHabits()?.find(habit => habit.id === id);
+const failure = operation => state.failure === operation && update(s => { s.failure = ''; });
 let noticeTimer;
 const currentHabits = () => state.accounts[state.user];
 
@@ -53,10 +61,24 @@ function update(change) {
   }
 }
 
-function notice(message = '') {
+function notice(message = '', append = false) {
   clearTimeout(noticeTimer);
-  byId('notice').textContent = message;
-  if (message) noticeTimer = setTimeout(() => notice(), 2800);
+  const target = byId('notice');
+  (document.querySelector('dialog[open]') ?? document.body).append(target);
+  if (!append || !target.hasAttribute('data-episode')) target.replaceChildren();
+  target.toggleAttribute('data-episode', append);
+  if (message) {
+    const line = document.createElement('div');
+    line.textContent = message;
+    target.append(line);
+  }
+  if (message) noticeTimer = setTimeout(() => notice(), 5000);
+}
+
+for (const dialog of document.querySelectorAll('dialog')) {
+  dialog.addEventListener('close', () => {
+    if (dialog.contains(byId('notice'))) document.body.append(byId('notice'));
+  });
 }
 
 function show(id, message) {
@@ -67,24 +89,45 @@ function show(id, message) {
   byId('settings-button').hidden = id !== 'today';
   byId('back').hidden = id !== 'settings' && id !== 'create';
   if (id === 'verify') {
-    byId('recipient').textContent = state.challenge.email;
-    byId('test-code').textContent = state.challenge.code;
+    byId('recipient').textContent = recipient;
     byId('code').value = '';
+    error(byId('code'), '');
   }
+
   if (id === 'settings') byId('address').textContent = state.user;
   if (id === 'today') renderList();
   const heading = byId(id).querySelector('h1');
   document.title = (id === 'today' ? 'Сегодня' : heading.textContent) + ' · Unhabit';
   window.scrollTo(0, 0);
   heading.focus({ preventScroll: true });
-  notice(message);
+  if (message || !state.user || !byId('notice').hasAttribute('data-episode')) notice(message);
   tick();
 }
 
 function home(message) {
-  const entry = state.challenge ? 'verify' : 'login';
-  show(state.user ? 'today' : entry, message);
+  show(state.user ? 'today' : 'login', message);
 }
+
+function loadList(initial = false) {
+  const warning = byId('load-warning');
+  if (failure('load')) {
+    if (initial) show('loading');
+    warning.querySelector('p').textContent = screen === 'loading'
+      ? 'Не удалось загрузить привычки.'
+      : 'Не удалось обновить данные. Показаны последние загруженные данные.';
+    warning.hidden = false;
+    return;
+  }
+  warning.hidden = true;
+  if (initial || screen === 'loading') home();
+  else if (screen === 'today') renderList();
+}
+
+byId('retry').onclick = () => loadList();
+byId('refresh-list').onclick = () => {
+  demo.close();
+  loadList();
+};
 
 function error(field, message) {
   byId(field.id + '-error').textContent = message;
@@ -97,7 +140,7 @@ function resetForms() {
   for (const warning of document.querySelectorAll('.save-error')) warning.textContent = '';
 }
 
-for (const field of document.querySelectorAll('main input, main textarea, #edit')) {
+for (const field of document.querySelectorAll('main input, main textarea, #edit-form input, #edit-form textarea')) {
   field.oninput = () => error(field, '');
 }
 
@@ -108,15 +151,49 @@ function onSubmit(id, handle) {
   };
 }
 
-// The challenge is local to this prototype. Only the latest code works.
+// Test codes are local. Only the current screen remembers the recipient.
+const attempts = 5;
+const challenge = () => state.codes[recipient];
+const validCode = () => challenge()?.code && challenge().left > 0 && +now() < challenge().expires;
+const waitSeconds = () => Math.max(0, Math.ceil(((challenge()?.retryAt ?? 0) - now()) / 1000));
+
+function renderCode() {
+  const entry = challenge();
+  const wait = waitSeconds();
+  const resend = byId('resend');
+  resend.disabled = wait > 0;
+  const label = wait ? 'Отправить код ещё раз через ' + wait + ' с' : 'Отправить код ещё раз';
+  if (resend.textContent !== label) resend.textContent = label;
+  const message = !entry?.code ? 'Нужен новый код.' : !entry.left
+    ? 'Попытки закончились. Запроси новый код.'
+    : !validCode() ? 'Срок действия кода истёк. Запроси новый код.'
+    : 'В демо письмо не придёт. Тестовый код ' + entry.code + ' · Осталось попыток — ' + entry.left;
+  const hint = byId('test-code');
+  if (hint.textContent !== message) hint.textContent = message;
+}
+
 function sendCode(email, repeated = false) {
-  let code;
-  do {
-    code = String(Math.floor(Math.random() * 900000) + 100000);
-  } while (code === state.challenge?.code);
-  if (!update(s => { s.challenge = { email, code }; })) return;
-  error(byId('code'), '');
-  show('verify', repeated ? 'Новый код отправлен' : '');
+  notice();
+  recipient = email;
+  const reuse = !repeated && validCode();
+  if (!reuse && !waitSeconds()) {
+    if (failure('code')) {
+      update(s => { delete s.codes[email]; });
+      const field = byId(repeated ? 'code' : 'email');
+      error(field, 'Не удалось отправить код. Попробуй ещё раз.');
+      tick();
+      return;
+    }
+    let code;
+    do {
+      code = String(Math.floor(Math.random() * 900000) + 100000);
+    } while (code === challenge()?.code);
+    const sent = +now();
+    if (!update(s => {
+      s.codes[email] = { code, left: attempts, expires: sent + 600000, retryAt: sent + 60000 };
+    })) return;
+  }
+  show('verify', reuse ? 'Код уже отправлен. Проверь последнее письмо.' : repeated ? 'Новый код отправлен' : '');
   byId('code').focus();
 }
 
@@ -132,85 +209,91 @@ onSubmit('email-form', () => {
 });
 
 byId('change-email').onclick = () => {
-  const email = state.challenge.email;
-  if (!update(s => { s.challenge = null; })) return;
   show('login');
-  byId('email').value = email;
+  byId('email').value = recipient;
   byId('email').focus();
 };
-byId('resend').onclick = () => sendCode(state.challenge.email, true);
+byId('resend').onclick = () => sendCode(recipient, true);
 
 onSubmit('code-form', () => {
-  const code = byId('code').value.trim();
-  if (code !== state.challenge.code) {
-    error(byId('code'), /^\d{6}$/.test(code) ? 'Код не подошёл. Проверь последнее письмо.' : 'Введи шесть цифр из письма.');
-    byId('code').focus();
-    byId('code').select();
+  notice();
+  const field = byId('code');
+  const code = field.value.trim();
+  if (!validCode()) {
+    renderCode();
+    return;
+  }
+  if (!/^\d{6}$/.test(code) || code !== challenge().code) {
+    const complete = /^\d{6}$/.test(code);
+    if (complete) update(s => { s.codes[recipient].left--; });
+    error(field, complete ? 'Код не подошёл. Проверь последнее письмо.' : 'Введи шесть цифр из письма.');
+    renderCode();
+    field.focus();
+    field.select();
     return;
   }
   if (!update(s => {
-    s.user = s.challenge.email;
+    s.user = recipient;
     if (!(s.user in s.accounts) && s.clocks.guest) s.clocks[s.user] = s.clocks.guest;
     s.clocks.guest = null;
     s.accounts[s.user] ??= [];
-    s.challenge = null;
+    // Consuming a code must not bypass the per-address resend cooldown.
+    s.codes[recipient] = { retryAt: s.codes[recipient].retryAt };
   })) return;
   resetForms();
-  home();
+  loadList(true);
 });
 
 // Habit forms
 const required = {
   name: 'Дай привычке название.',
   episode: 'Опиши, какое действие будешь отмечать.',
-  plan: 'Запиши, что сделаешь вместо привычного действия.',
-  edit: 'Запиши свой план.'
+  plan: 'Запиши, что сделаешь вместо привычного действия.'
 };
+const limits = { name: 50, episode: 200, plan: 300 };
 
-function saveForm(form, change, success) {
+function saveForm(editing) {
+  const form = byId(editing ? 'edit-form' : 'habit-form');
   const warning = form.querySelector('.save-error');
   warning.textContent = '';
-  for (const field of form.querySelectorAll('[required]')) {
-    const empty = !field.value.trim();
-    error(field, empty ? required[field.id] : '');
+  const values = {};
+  let invalid;
+  for (const [key, limit] of Object.entries(limits)) {
+    const field = byId((editing ? 'edit-' : '') + key);
+    const value = field.value.trim();
+    const message = !value ? required[key] : [...value].length > limit ? 'Максимум ' + limit + ' символов.' : '';
+    error(field, message);
+    if (message) invalid ??= field;
+    values[key] = value;
   }
-  const firstInvalid = form.querySelector('[aria-invalid="true"]');
-  if (firstInvalid) {
-    firstInvalid.focus();
-    return;
+  if (invalid) return invalid.focus();
+  if (!editing && currentHabits().length >= habitLimit) {
+    resetForms();
+    return home('Можно добавить не больше трёх привычек.');
   }
-  if (state.failOnce) {
-    update(s => { s.failOnce = false; });
+  if (failure(editing ? 'edit' : 'create')) {
     warning.textContent = 'Не удалось сохранить. Текст остался в форме. Попробуй ещё раз.';
     warning.scrollIntoView({ block: 'nearest' });
     return;
   }
-  if (!update(change)) return;
-  if (form === byId('edit-form')) {
-    list.children[selectedIndex].querySelector('.preview').textContent = currentHabits()[selectedIndex].plan;
+  if (!update(s => {
+    const habits = s.accounts[s.user];
+    if (editing) Object.assign(habits.find(h => h.id === selectedId), values);
+    else habits.push({ id: crypto.randomUUID(), ...values, start: localDay(now()), marks: {} });
+  })) return;
+  if (editing) {
     details.close();
-    notice(success);
+    renderList();
+    list.children[currentHabits().findIndex(h => h.id === selectedId)].querySelector('.open-plan').focus();
+    notice('Привычка изменена');
   } else {
     resetForms();
-    home(success);
+    home('Привычка создана');
   }
 }
 
-onSubmit('habit-form', () => {
-  if (currentHabits().length >= habitLimit) return home('Можно добавить до трёх привычек');
-  saveForm(byId('habit-form'), s => {
-    s.accounts[s.user].push({
-      name: byId('name').value.trim(),
-      episode: byId('episode').value.trim(),
-      plan: byId('plan').value.trim(),
-      start: localDay(now()), marks: {}
-    });
-  }, 'Привычка создана');
-});
-
-onSubmit('edit-form', () => saveForm(byId('edit-form'), s => {
-  s.accounts[s.user][selectedIndex].plan = byId('edit').value.trim();
-}, 'План сохранён'));
+onSubmit('habit-form', () => saveForm(false));
+onSubmit('edit-form', () => saveForm(true));
 
 // Calendar arithmetic uses local dates. Undo uses elapsed milliseconds.
 function clock() {
@@ -237,7 +320,7 @@ function result({ start, marks }, today) {
 
 const list = byId('habits');
 const details = byId('details');
-let selectedIndex;
+let selectedId;
 let displayedDay;
 
 function renderList() {
@@ -250,16 +333,20 @@ function renderList() {
   list.replaceChildren();
   habits.forEach((habit, index) => {
     const row = byId('habit-row').content.firstElementChild.cloneNode(true);
+    const sameName = habits.some(other => other !== habit && other.name === habit.name);
+    const labelName = sameName ? habit.name + ', позиция ' + (index + 1) : habit.name;
     row.querySelector('.habit-name').textContent = habit.name;
     row.querySelector('.preview').textContent = habit.plan;
     for (const [selector, label, action] of [
       ['.open-plan', 'Открыть план', openPlan],
       ['.mark', 'Оступился', mark],
-      ['.remove', 'Удалить привычку', removeHabit]
+      ['.remove', 'Удалить привычку', removeHabit],
+      ['.cancel-mark', 'Отменить отметку', cancelMark],
+      ['.save-mark', 'Записать сейчас', saveMark]
     ]) {
       const button = row.querySelector(selector);
-      button.setAttribute('aria-label', label + ' — ' + habit.name);
-      button.onclick = () => action(index);
+      button.setAttribute('aria-label', label + ' — ' + labelName);
+      button.onclick = () => action(habit.id);
     }
     list.append(row);
   });
@@ -272,15 +359,15 @@ byId('add').onclick = () => {
   show('create');
 };
 
-function openPlan(index) {
-  selectedIndex = index;
-  const habit = currentHabits()[index];
+function openPlan(id) {
+  selectedId = id;
+  const habit = findHabit(id);
   byId('habit-title').textContent = habit.name;
   byId('my-plan').textContent = habit.plan;
   byId('definition').textContent = habit.episode;
   byId('view-plan').hidden = false;
   byId('edit-form').hidden = true;
-  details.showModal();
+  if (!details.open) details.showModal();
   details.scrollTop = 0;
 }
 
@@ -289,13 +376,15 @@ byId('change-plan').onclick = () => {
   byId('view-plan').hidden = true;
   byId('edit-form').hidden = false;
   byId('edit-form').querySelector('.save-error').textContent = '';
-  byId('edit').value = currentHabits()[selectedIndex].plan;
-  error(byId('edit'), '');
-  byId('edit').focus();
+  for (const key of Object.keys(limits)) {
+    const field = byId('edit-' + key);
+    field.value = findHabit(selectedId)[key];
+    error(field, '');
+  }
+  byId('edit-name').focus();
 };
 byId('cancel-edit').onclick = () => {
-  byId('view-plan').hidden = false;
-  byId('edit-form').hidden = true;
+  openPlan(selectedId);
   byId('change-plan').focus();
 };
 
@@ -305,99 +394,115 @@ function scoreText(habit, today) {
   return 'Дни без отметок · ' + clear + ' из ' + days;
 }
 
-function remaining(date, habit, day) {
-  const today = localDay(date);
-  const elapsed = date.getTime() - habit.marks[day];
-  if (day !== today && !(day === today - 1 && state.allowOvernight)) return 0;
-  return elapsed >= 0 && elapsed < undoMs ? Math.ceil((undoMs - elapsed) / 1000) : 0;
+function elapsed(entry, date) {
+  return date.getTime() - entry.at;
+}
+
+function expired(entry, date) {
+  return elapsed(entry, date) > undoMs || (!state.allowOvernight && localDay(date) > entry.day);
 }
 
 function renderDay(date) {
   const today = localDay(date);
   displayedDay = today;
-  byId('date').textContent = dateFormat.format(date);
+  byId('date').textContent = dateFormat().format(date);
   currentHabits().forEach((habit, index) => {
     const row = list.children[index];
     const marked = today in habit.marks;
-    row.querySelector('.mark').hidden = marked;
+    const entry = pending.get(habit.id);
+    row.querySelector('.mark').hidden = marked || !!entry || today < habit.start;
     row.querySelector('.marked').hidden = !marked;
+    const unavailable = row.querySelector('.unavailable');
+    unavailable.hidden = today >= habit.start;
+    if (!unavailable.hidden) {
+      const start = new Date(habit.start * dayMs);
+      unavailable.textContent = 'Отмечать можно с ' + start.toLocaleDateString('ru', {
+        timeZone: 'UTC', day: 'numeric', month: 'long'
+      });
+    }
     row.querySelector('.result span').textContent = scoreText(habit, today);
+    row.querySelector('.pending').hidden = !entry;
   });
-  renderUndos(date);
+  renderTimers(date);
 }
 
-// Keep the same buttons (and keyboard focus) as independent timers count down.
-function renderUndos(date) {
+function renderTimers(date) {
   const today = localDay(date);
   currentHabits().forEach((habit, index) => {
-    const item = list.children[index];
-    const container = item.querySelector('.undos');
-    for (const row of Array.from(container.children)) {
-      if (remaining(date, habit, Number(row.dataset.day))) continue;
-      const focused = row.contains(document.activeElement);
-      row.remove();
-      if (focused) item.querySelector(today in habit.marks ? '.marked' : '.mark').focus();
-    }
-    for (const day of [today - 1, today]) {
-      const seconds = remaining(date, habit, day);
-      if (!seconds) continue;
-      let row = byId('undo-' + index + '-' + day);
-      if (!row) {
-        row = document.createElement('div');
-        row.className = 'undo';
-        row.id = 'undo-' + index + '-' + day;
-        row.dataset.day = day;
-        const button = document.createElement('button');
-        button.className = 'quiet';
-        button.textContent = 'Отменить';
-        button.onclick = () => undo(index, day);
-        row.append(document.createElement('span'), button);
-        container.append(row);
-      }
-      const label = day === today ? 'За сегодня' : 'За вчера';
-      const text = label + ' · ' + seconds + ' с';
-      if (row.firstChild.textContent !== text) {
-        row.firstChild.textContent = text;
-        row.querySelector('button').setAttribute('aria-label',
-          'Отменить отметку ' + label.toLowerCase() + ' — ' + habit.name);
-      }
-    }
+    const entry = pending.get(habit.id);
+    if (!entry) return;
+    const box = list.children[index].querySelector('.pending');
+    const label = box.querySelector('span');
+    const when = today === entry.day ? 'сегодня' : today === entry.day + 1 ? 'вчера'
+      : new Date(entry.day * dayMs).toLocaleDateString('ru', { timeZone: 'UTC' });
+    const seconds = Math.max(1, Math.ceil((undoMs - elapsed(entry, date)) / 1000));
+    box.querySelector('div').hidden = entry.sending;
+    const text = entry.sending ? 'Сохраняем эпизод…'
+      : 'Эпизод за ' + when + ' будет записан через ' + seconds + ' с';
+    if (label.textContent !== text) label.textContent = text;
   });
 }
 
-function mark(index) {
+function mark(id) {
   const date = now();
   const day = localDay(date);
-  if (day in currentHabits()[index].marks) return;
-  if (!update(s => { s.accounts[s.user][index].marks[day] = date.getTime(); })) return;
-  notice();
+  const habit = findHabit(id);
+  if (!habit || day < habit.start || day in habit.marks || pending.has(id)) return;
+  pending.set(id, { day, at: +date, sending: false });
   renderDay(date);
-  byId('undo-' + index + '-' + day).querySelector('button').focus();
+  list.children[currentHabits().indexOf(habit)].querySelector('.cancel-mark').focus();
 }
 
-function undo(index, day) {
+function cancelMark(id) {
+  const entry = pending.get(id);
+  if (!entry || entry.sending) return;
   const date = now();
-  if (!remaining(date, currentHabits()[index], day)) {
-    renderDay(date);
-    notice('Время для отмены прошло');
-    return;
-  }
-  if (!update(s => { delete s.accounts[s.user][index].marks[day]; })) return;
+  if (expired(entry, date)) return saveMark(id);
+  pending.delete(id);
   renderDay(date);
-  notice('Отметка отменена');
+  list.children[currentHabits().indexOf(findHabit(id))].querySelector('.mark:not([hidden])')?.focus();
+  notice('Отметка отменена · ' + findHabit(id).name);
+}
+
+function saveMark(id) {
+  const entry = pending.get(id);
+  if (!entry || entry.sending) return;
+  entry.sending = true;
+  if (screen === 'today') renderTimers(now());
+  // A short stand-in for an in-flight request. Removal or logout invalidates this entry.
+  setTimeout(() => {
+    if (pending.get(id) !== entry || !findHabit(id)) return;
+    pending.delete(id);
+    const name = findHabit(id).name;
+    const saved = !failure('mark') && update(s => {
+      const habit = s.accounts[s.user].find(h => h.id === id);
+      habit.marks[entry.day] ??= entry.at;
+    });
+    const date = now();
+    if (screen === 'today') renderDay(date);
+    const problem = localDay(date) === entry.day
+      ? 'Не удалось записать эпизод. Попробуй ещё раз.'
+      : 'Не удалось записать эпизод за прошлый день. Этот день уже завершён.';
+    notice((saved ? 'Эпизод записан' : problem) + ' · ' + name, true);
+  }, 200);
 }
 
 function tick() {
   const date = now();
+  if (screen === 'verify') renderCode();
+  for (const [id, entry] of pending) {
+    if (!entry.sending && expired(entry, date)) saveMark(id);
+  }
   if (screen === 'today') {
     if (localDay(date) !== displayedDay) renderDay(date);
-    else renderUndos(date);
+    else if (pending.size) renderTimers(date);
   }
-  const time = clockFormat.format(date);
   const { pausedAt, offset } = clock();
+  if (!demo.open && pausedAt === null && !offset && !byId('clock-badge').textContent) return;
+  const time = clockFormat().format(date);
   const badge = pausedAt !== null ? 'Пауза · ' + time : offset ? time : '';
   if (byId('clock-badge').textContent !== badge) byId('clock-badge').textContent = badge;
-  if (byId('demo').open && byId('clock').textContent !== time) byId('clock').textContent = time;
+  if (demo.open && byId('clock').textContent !== time) byId('clock').textContent = time;
 }
 
 // Settings and confirmations
@@ -417,14 +522,20 @@ function confirmAction(title, description, accept, action) {
 }
 
 function leave(remove) {
+  if (failure(remove ? 'delete' : 'logout')) {
+    return notice(remove ? 'Не удалось удалить аккаунт. Попробуй ещё раз.' : 'Не удалось выйти из аккаунта. Попробуй ещё раз.');
+  }
   if (!update(s => {
     if (remove) {
       delete s.accounts[s.user];
       delete s.clocks[s.user];
+      delete s.codes[s.user];
     }
+    if (!remove && s.clocks[s.user]) s.clocks.guest = s.clocks[s.user];
     s.user = null;
-    s.failOnce = false;
   })) return;
+  pending.clear();
+  byId('load-warning').hidden = true;
   resetForms();
   home(remove ? 'Аккаунт удалён' : 'Ты вышел из аккаунта');
 }
@@ -434,11 +545,13 @@ byId('delete-account').onclick = () => confirmAction(
   'Удалить аккаунт?', 'Аккаунт и все его данные исчезнут навсегда. Восстановить их не получится.',
   'Удалить аккаунт', () => leave(true)
 );
-function removeHabit(index) {
-  const { name } = currentHabits()[index];
+function removeHabit(id) {
+  const { name } = findHabit(id);
   confirmAction('Удалить привычку?', '«' + name + '» и её история исчезнут навсегда. Восстановить план и отметки не получится.',
     'Удалить привычку', () => {
-      if (!update(s => { s.accounts[s.user].splice(index, 1); })) return;
+      if (failure('remove')) return notice('Не удалось удалить привычку. Попробуй ещё раз.');
+      if (!update(s => { s.accounts[s.user] = s.accounts[s.user].filter(h => h.id !== id); })) return;
+      pending.delete(id);
       home('Привычка удалена');
     });
 }
@@ -446,8 +559,11 @@ function removeHabit(index) {
 // Demo controls
 const demo = byId('demo');
 byId('open-demo').onclick = () => {
-  byId('demo-code').textContent = state.challenge ? 'Тестовый код · ' + state.challenge.code : 'Код появится после запроса на экране входа.';
-  byId('fail').checked = state.failOnce;
+  byId('demo-code').textContent = screen === 'verify' && validCode()
+    ? 'Тестовый код · ' + challenge().code : 'Код появится после запроса на экране входа.';
+  byId('fail').value = state.failure || '';
+  byId('refresh-list').hidden = !state.user;
+
   byId('allow').checked = state.allowOvernight;
   byId('pause').textContent = clock().pausedAt === null ? 'Пауза' : 'Продолжить';
   demo.showModal();
@@ -458,7 +574,7 @@ byId('close-demo').onclick = () => demo.close();
 demo.onclick = event => {
   if (event.clientX < demo.getBoundingClientRect().left && event.target === demo) demo.close();
 };
-byId('fail').onchange = () => update(s => { s.failOnce = byId('fail').checked; });
+byId('fail').onchange = () => update(s => { s.failure = byId('fail').value; });
 byId('allow').onchange = () => {
   update(s => { s.allowOvernight = byId('allow').checked; });
   tick();
@@ -477,6 +593,7 @@ function moveClock(change, paused = clock().pausedAt !== null) {
 }
 
 byId('pause').onclick = () => moveClock(() => {}, clock().pausedAt === null);
+byId('one').onclick = () => moveClock(d => d.setTime(d.getTime() + 1000));
 byId('four').onclick = () => moveClock(d => d.setTime(d.getTime() + 4000));
 byId('ten').onclick = () => moveClock(d => d.setTime(d.getTime() + undoMs));
 byId('midnight').onclick = () => moveClock(d => {
@@ -490,6 +607,9 @@ byId('next-day').onclick = () => moveClock(d => {
 
 function startDemo(change) {
   if (!update(change)) return;
+  notice();
+  pending.clear();
+  byId('load-warning').hidden = true;
   demo.close();
   resetForms();
   home();
@@ -497,11 +617,11 @@ function startDemo(change) {
 
 byId('new-user').onclick = () => {
   startDemo(s => {
-    s.user = s.challenge = null;
-    s.failOnce = false;
+    s.user = null;
   });
   let number = 1;
-  while (('user' + number + '@example.com') in state.accounts) number++;
+  while (('user' + number + '@example.com') in state.accounts ||
+         ('user' + number + '@example.com') in state.codes) number++;
   byId('email').value = 'user' + number + '@example.com';
   byId('email').focus();
 };
@@ -533,9 +653,8 @@ byId('load-example').onclick = () => startDemo(s => {
     });
   }
   s.user = demoEmail;
-  s.challenge = null;
+  for (const habit of s.accounts[demoEmail]) habit.id = crypto.randomUUID();
   delete s.clocks[demoEmail];
-  s.failOnce = false;
 });
 
 byId('reset').onclick = () => confirmAction(
@@ -545,14 +664,36 @@ byId('reset').onclick = () => confirmAction(
 
 window.addEventListener('storage', event => {
   if (event.key !== storageKey && event.key !== null) return;
+  const user = state.user;
   state = read();
-  byId('confirm').close('cancel');
-  details.close();
-  demo.close();
-  resetForms();
-  home();
+  if (user !== state.user) {
+    pending.clear();
+    byId('confirm').close('cancel');
+    details.close();
+    demo.close();
+    byId('load-warning').hidden = true;
+    resetForms();
+    home();
+    return;
+  }
+  if (!user) return tick();
+  for (const id of pending.keys()) if (!findHabit(id)) pending.delete(id);
+  if (details.open && !findHabit(selectedId)) {
+    details.close();
+    notice('Эта привычка была удалена на другом устройстве.');
+  } else if (details.open && byId('edit-form').hidden) {
+    openPlan(selectedId);
+  }
+  if (screen === 'today') renderList();
 });
-document.addEventListener('visibilitychange', tick);
-window.addEventListener('pageshow', tick);
-home();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && state.user) loadList();
+  tick();
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) location.reload();
+  else tick();
+});
+if (state.user) loadList(true);
+else home();
 setInterval(tick, 200);
