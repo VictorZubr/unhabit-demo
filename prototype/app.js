@@ -5,6 +5,7 @@ const storageKey = 'unhabit.prototype.v1';
 const demoEmail = 'demo@example.com';
 const dayMs = 86400000;
 const undoMs = 10000;
+const habitLimit = 3;
 const dateFormat = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long' });
 const clockFormat = new Intl.DateTimeFormat('ru', {
   day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
@@ -20,7 +21,12 @@ function initialState() {
 
 function read() {
   try {
-    return JSON.parse(localStorage.getItem(storageKey)) ?? initialState();
+    const saved = JSON.parse(localStorage.getItem(storageKey)) ?? initialState();
+    // In the first prototype each account held a single habit or null.
+    for (const [email, value] of Object.entries(saved.accounts)) {
+      if (!Array.isArray(value)) saved.accounts[email] = value ? [value] : [];
+    }
+    return saved;
   } catch {
     byId('storage-error').textContent = 'Не удалось прочитать данные. Проверь доступ к хранилищу браузера.';
     return initialState();
@@ -30,7 +36,7 @@ function read() {
 let state = read();
 let screen;
 let noticeTimer;
-const habit = () => state.accounts[state.user];
+const currentHabits = () => state.accounts[state.user];
 
 // Publish the new state only after the browser accepts the write.
 function update(change) {
@@ -58,27 +64,15 @@ function show(id, message) {
   for (const section of document.querySelectorAll('main > section')) {
     section.hidden = section.id !== id;
   }
-  byId('settings-button').hidden = !state.user || id === 'settings';
-  byId('back').hidden = id !== 'settings';
-  byId('back').lastChild.textContent = habit() ? 'Сегодня' : 'К созданию';
+  byId('settings-button').hidden = id !== 'today';
+  byId('back').hidden = id !== 'settings' && id !== 'create';
   if (id === 'verify') {
     byId('recipient').textContent = state.challenge.email;
     byId('test-code').textContent = state.challenge.code;
     byId('code').value = '';
   }
-  if (id === 'settings') {
-    byId('address').textContent = state.user;
-    byId('edit-form').hidden = byId('delete-habit').hidden = !habit();
-    byId('edit').value = habit()?.plan ?? '';
-  }
-  if (id === 'today') {
-    byId('habit-title').textContent = habit().name;
-    expandTitle(false);
-    byId('definition').textContent = habit().episode;
-    byId('my-plan').textContent = habit().plan;
-    byId('undos').replaceChildren();
-    renderDay(now());
-  }
+  if (id === 'settings') byId('address').textContent = state.user;
+  if (id === 'today') renderList();
   const heading = byId(id).querySelector('h1');
   document.title = (id === 'today' ? 'Сегодня' : heading.textContent) + ' · Unhabit';
   window.scrollTo(0, 0);
@@ -87,23 +81,9 @@ function show(id, message) {
   tick();
 }
 
-function expandTitle(expanded) {
-  const title = byId('habit-title');
-  title.classList.toggle('expanded', expanded);
-  const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
-  byId('expand').hidden = !expanded && title.scrollHeight < 3.5 * lineHeight;
-  byId('expand').setAttribute('aria-expanded', String(expanded));
-  byId('expand').textContent = expanded ? 'Свернуть название' : 'Показать название целиком';
-}
-
-byId('expand').onclick = () => expandTitle(!byId('habit-title').classList.contains('expanded'));
-window.addEventListener('resize', () => {
-  if (screen === 'today' && !byId('habit-title').classList.contains('expanded')) expandTitle(false);
-});
-
 function home(message) {
   const entry = state.challenge ? 'verify' : 'login';
-  show(state.user ? (habit() ? 'today' : 'create') : entry, message);
+  show(state.user ? 'today' : entry, message);
 }
 
 function error(field, message) {
@@ -117,7 +97,7 @@ function resetForms() {
   for (const warning of document.querySelectorAll('.save-error')) warning.textContent = '';
 }
 
-for (const field of document.querySelectorAll('main input, main textarea')) {
+for (const field of document.querySelectorAll('main input, main textarea, #edit')) {
   field.oninput = () => error(field, '');
 }
 
@@ -172,7 +152,7 @@ onSubmit('code-form', () => {
     s.user = s.challenge.email;
     if (!(s.user in s.accounts) && s.clocks.guest) s.clocks[s.user] = s.clocks.guest;
     s.clocks.guest = null;
-    s.accounts[s.user] ??= null;
+    s.accounts[s.user] ??= [];
     s.challenge = null;
   })) return;
   resetForms();
@@ -206,21 +186,30 @@ function saveForm(form, change, success) {
     return;
   }
   if (!update(change)) return;
-  resetForms();
-  home(success);
+  if (form === byId('edit-form')) {
+    list.children[selectedIndex].querySelector('.preview').textContent = currentHabits()[selectedIndex].plan;
+    details.close();
+    notice(success);
+  } else {
+    resetForms();
+    home(success);
+  }
 }
 
-onSubmit('habit-form', () => saveForm(byId('habit-form'), s => {
-  s.accounts[s.user] = {
-    name: byId('name').value.trim(),
-    episode: byId('episode').value.trim(),
-    plan: byId('plan').value.trim(),
-    start: localDay(now()), marks: {}
-  };
-}, 'Привычка создана'));
+onSubmit('habit-form', () => {
+  if (currentHabits().length >= habitLimit) return home('Можно добавить до трёх привычек');
+  saveForm(byId('habit-form'), s => {
+    s.accounts[s.user].push({
+      name: byId('name').value.trim(),
+      episode: byId('episode').value.trim(),
+      plan: byId('plan').value.trim(),
+      start: localDay(now()), marks: {}
+    });
+  }, 'Привычка создана');
+});
 
 onSubmit('edit-form', () => saveForm(byId('edit-form'), s => {
-  s.accounts[s.user].plan = byId('edit').value.trim();
+  s.accounts[s.user][selectedIndex].plan = byId('edit').value.trim();
 }, 'План сохранён'));
 
 // Calendar arithmetic uses local dates. Undo uses elapsed milliseconds.
@@ -246,87 +235,154 @@ function result({ start, marks }, today) {
   return { days, clear };
 }
 
-function periodText(days) {
-  if (!days) return 'Первый результат появится завтра';
-  if (days === 1) return 'За вчера';
-  const unit = days % 10 === 1 && days !== 11 ? 'завершённый день' : 'завершённых дней';
-  return 'За последние ' + days + ' ' + unit;
+const list = byId('habits');
+const details = byId('details');
+let selectedIndex;
+let displayedDay;
+
+function renderList() {
+  const habits = currentHabits();
+  const full = habits.length >= habitLimit;
+  byId('empty').hidden = habits.length !== 0;
+  byId('limit').hidden = !full;
+  byId('add').hidden = full;
+  byId('add').classList.toggle('primary', !habits.length);
+  list.replaceChildren();
+  habits.forEach((habit, index) => {
+    const row = byId('habit-row').content.firstElementChild.cloneNode(true);
+    row.querySelector('.habit-name').textContent = habit.name;
+    row.querySelector('.preview').textContent = habit.plan;
+    for (const [selector, label, action] of [
+      ['.open-plan', 'Открыть план', openPlan],
+      ['.mark', 'Оступился', mark],
+      ['.remove', 'Удалить привычку', removeHabit]
+    ]) {
+      const button = row.querySelector(selector);
+      button.setAttribute('aria-label', label + ' — ' + habit.name);
+      button.onclick = () => action(index);
+    }
+    list.append(row);
+  });
+  renderDay(now());
 }
 
-function remaining(date, day) {
+byId('add').onclick = () => {
+  if (currentHabits().length >= habitLimit) return;
+  resetForms();
+  show('create');
+};
+
+function openPlan(index) {
+  selectedIndex = index;
+  const habit = currentHabits()[index];
+  byId('habit-title').textContent = habit.name;
+  byId('my-plan').textContent = habit.plan;
+  byId('definition').textContent = habit.episode;
+  byId('view-plan').hidden = false;
+  byId('edit-form').hidden = true;
+  details.showModal();
+  details.scrollTop = 0;
+}
+
+byId('close-plan').onclick = byId('done').onclick = () => details.close();
+byId('change-plan').onclick = () => {
+  byId('view-plan').hidden = true;
+  byId('edit-form').hidden = false;
+  byId('edit-form').querySelector('.save-error').textContent = '';
+  byId('edit').value = currentHabits()[selectedIndex].plan;
+  error(byId('edit'), '');
+  byId('edit').focus();
+};
+byId('cancel-edit').onclick = () => {
+  byId('view-plan').hidden = false;
+  byId('edit-form').hidden = true;
+  byId('change-plan').focus();
+};
+
+function scoreText(habit, today) {
+  const { days, clear } = result(habit, today);
+  if (!days) return 'Первый результат появится завтра';
+  return 'Дни без отметок · ' + clear + ' из ' + days;
+}
+
+function remaining(date, habit, day) {
   const today = localDay(date);
-  const elapsed = date.getTime() - habit().marks[day];
+  const elapsed = date.getTime() - habit.marks[day];
   if (day !== today && !(day === today - 1 && state.allowOvernight)) return 0;
   return elapsed >= 0 && elapsed < undoMs ? Math.ceil((undoMs - elapsed) / 1000) : 0;
 }
-
-let displayedDay;
 
 function renderDay(date) {
   const today = localDay(date);
   displayedDay = today;
   byId('date').textContent = dateFormat.format(date);
-  const marked = today in habit().marks;
-  byId('mark').hidden = marked;
-  byId('marked').hidden = !marked;
-  const { days, clear } = result(habit(), today);
-  byId('period').textContent = periodText(days);
-  byId('score').textContent = days ? clear + ' из ' + days : '';
+  currentHabits().forEach((habit, index) => {
+    const row = list.children[index];
+    const marked = today in habit.marks;
+    row.querySelector('.mark').hidden = marked;
+    row.querySelector('.marked').hidden = !marked;
+    row.querySelector('.result span').textContent = scoreText(habit, today);
+  });
   renderUndos(date);
 }
 
-// Keep the same button (and keyboard focus) while its countdown changes.
+// Keep the same buttons (and keyboard focus) as independent timers count down.
 function renderUndos(date) {
   const today = localDay(date);
-  for (const row of Array.from(byId('undos').children)) {
-    if (remaining(date, Number(row.dataset.day))) continue;
-    const focused = row.contains(document.activeElement);
-    row.remove();
-    if (focused) (byId('mark').hidden ? byId('marked') : byId('mark')).focus();
-  }
-  for (const day of [today - 1, today]) {
-    const seconds = remaining(date, day);
-    if (!seconds) continue;
-    let row = byId('undo-' + day);
-    if (!row) {
-      row = document.createElement('div');
-      row.className = 'undo';
-      row.id = 'undo-' + day;
-      row.dataset.day = day;
-      const button = document.createElement('button');
-      button.className = 'quiet';
-      button.textContent = 'Отменить';
-      button.onclick = () => undo(day);
-      row.append(document.createElement('span'), button);
-      byId('undos').append(row);
+  currentHabits().forEach((habit, index) => {
+    const item = list.children[index];
+    const container = item.querySelector('.undos');
+    for (const row of Array.from(container.children)) {
+      if (remaining(date, habit, Number(row.dataset.day))) continue;
+      const focused = row.contains(document.activeElement);
+      row.remove();
+      if (focused) item.querySelector(today in habit.marks ? '.marked' : '.mark').focus();
     }
-    const label = day === today ? 'За сегодня' : 'За вчера';
-    const text = label + ' · ' + seconds + ' с';
-    if (row.firstChild.textContent !== text) {
-      row.firstChild.textContent = text;
-      row.querySelector('button').setAttribute('aria-label', 'Отменить отметку ' + label.toLowerCase());
+    for (const day of [today - 1, today]) {
+      const seconds = remaining(date, habit, day);
+      if (!seconds) continue;
+      let row = byId('undo-' + index + '-' + day);
+      if (!row) {
+        row = document.createElement('div');
+        row.className = 'undo';
+        row.id = 'undo-' + index + '-' + day;
+        row.dataset.day = day;
+        const button = document.createElement('button');
+        button.className = 'quiet';
+        button.textContent = 'Отменить';
+        button.onclick = () => undo(index, day);
+        row.append(document.createElement('span'), button);
+        container.append(row);
+      }
+      const label = day === today ? 'За сегодня' : 'За вчера';
+      const text = label + ' · ' + seconds + ' с';
+      if (row.firstChild.textContent !== text) {
+        row.firstChild.textContent = text;
+        row.querySelector('button').setAttribute('aria-label',
+          'Отменить отметку ' + label.toLowerCase() + ' — ' + habit.name);
+      }
     }
-  }
+  });
 }
 
-byId('mark').onclick = () => {
+function mark(index) {
   const date = now();
   const day = localDay(date);
-  if (day in habit().marks) return;
-  if (!update(s => { s.accounts[s.user].marks[day] = date.getTime(); })) return;
+  if (day in currentHabits()[index].marks) return;
+  if (!update(s => { s.accounts[s.user][index].marks[day] = date.getTime(); })) return;
   notice();
   renderDay(date);
-  byId('undo-' + day).querySelector('button').focus();
-};
+  byId('undo-' + index + '-' + day).querySelector('button').focus();
+}
 
-function undo(day) {
+function undo(index, day) {
   const date = now();
-  if (!remaining(date, day)) {
+  if (!remaining(date, currentHabits()[index], day)) {
     renderDay(date);
     notice('Время для отмены прошло');
     return;
   }
-  if (!update(s => { delete s.accounts[s.user].marks[day]; })) return;
+  if (!update(s => { delete s.accounts[s.user][index].marks[day]; })) return;
   renderDay(date);
   notice('Отметка отменена');
 }
@@ -345,11 +401,7 @@ function tick() {
 }
 
 // Settings and confirmations
-byId('settings-button').onclick = () => {
-  error(byId('edit'), '');
-  byId('edit-form').querySelector('.save-error').textContent = '';
-  show('settings');
-};
+byId('settings-button').onclick = () => show('settings');
 byId('back').onclick = () => home();
 
 function confirmAction(title, description, accept, action) {
@@ -382,14 +434,14 @@ byId('delete-account').onclick = () => confirmAction(
   'Удалить аккаунт?', 'Аккаунт и все его данные исчезнут навсегда. Восстановить их не получится.',
   'Удалить аккаунт', () => leave(true)
 );
-byId('delete-habit').onclick = () => confirmAction(
-  'Удалить привычку?', 'План и история отметок исчезнут навсегда. Аккаунт останется, и ты сможешь создать новую привычку.',
-  'Удалить привычку', () => {
-    if (!update(s => { s.accounts[s.user] = null; })) return;
-    resetForms();
-    home('Привычка удалена');
-  }
-);
+function removeHabit(index) {
+  const { name } = currentHabits()[index];
+  confirmAction('Удалить привычку?', '«' + name + '» и её история исчезнут навсегда. Восстановить план и отметки не получится.',
+    'Удалить привычку', () => {
+      if (!update(s => { s.accounts[s.user].splice(index, 1); })) return;
+      home('Привычка удалена');
+    });
+}
 
 // Demo controls
 const demo = byId('demo');
@@ -421,7 +473,7 @@ function moveClock(change, paused = clock().pausedAt !== null) {
   })) return;
   demo.close();
   tick();
-  if (screen === 'today') byId('habit-title').focus();
+  if (screen === 'today') byId('today').querySelector('h1').focus();
 }
 
 byId('pause').onclick = () => moveClock(() => {}, clock().pausedAt === null);
@@ -460,12 +512,26 @@ byId('load-example').onclick = () => startDemo(s => {
   const episodes = { 10: [9], 31: [1], 32: [1], mixed: [1, 8, 12, 21, 33] };
   const marks = {};
   for (const day of episodes[preset] ?? []) marks[start + day - 1] = 0;
-  s.accounts[demoEmail] = {
+  s.accounts[demoEmail] = [{
     name: 'Без ленты в постели',
     episode: 'Лёг в кровать и открыл соцсеть',
     plan: 'Отложу телефон и прочту одну страницу книги',
     start, marks
-  };
+  }];
+  if (byId('three').checked) {
+    const today = localDay(new Date());
+    s.accounts[demoEmail].push({
+      name: 'Без сладкого вечером',
+      episode: 'После ужина съел сладкое',
+      plan: 'Заварю мятный чай и выйду на балкон',
+      start: today - 12, marks: { [today - 8]: 0, [today - 3]: 0 }
+    }, {
+      name: 'Без утренних новостей',
+      episode: 'Открыл новости до завтрака',
+      plan: 'Оставлю телефон на зарядке и приготовлю завтрак',
+      start: today, marks: {}
+    });
+  }
   s.user = demoEmail;
   s.challenge = null;
   delete s.clocks[demoEmail];
@@ -481,6 +547,7 @@ window.addEventListener('storage', event => {
   if (event.key !== storageKey && event.key !== null) return;
   state = read();
   byId('confirm').close('cancel');
+  details.close();
   demo.close();
   resetForms();
   home();

@@ -80,7 +80,7 @@
 
     <section id="create" hidden>
       <h1 tabindex="-1">Новая привычка</h1>
-      <p class="intro">Выбери одну привычку, от которой хочешь отказаться.</p>
+      <p class="intro">От какой привычки ты хочешь отказаться?</p>
       <form id="habit-form" novalidate>
         <div>
           <label for="name">Название привычки</label>
@@ -104,44 +104,44 @@
     </section>
 
     <section id="today" hidden>
-      <div class="date"><svg aria-hidden="true"><use href="#sun"/></svg>Сегодня, <time id="date"></time></div>
-      <h1 id="habit-title" tabindex="-1"></h1>
-      <button id="expand" class="link" aria-controls="habit-title" aria-expanded="false" hidden>Показать название целиком</button>
-      <section class="plan-block">
-        <h2><svg aria-hidden="true"><use href="#bookmark"/></svg>Мой план</h2>
-        <p id="my-plan"></p>
-      </section>
-      <div class="day">
-        <div>
-          <h2>Что считать эпизодом</h2>
-          <p id="definition"></p>
-        </div>
-        <button id="mark"><svg aria-hidden="true"><use href="#flag"/></svg>Оступился</button>
-        <p id="marked" tabindex="-1" hidden>Эпизод отмечен</p>
+      <div class="date">
+        <h1 tabindex="-1">Сегодня</h1>
+        <svg aria-hidden="true"><use href="#sun"/></svg><time id="date"></time>
       </div>
-      <div id="undos"></div>
-      <section class="result">
-        <svg aria-hidden="true"><use href="#calendar"/></svg>
-        <div>
-          <h2>Дни без отмеченных эпизодов</h2>
-          <p id="period"></p>
-        </div>
-        <strong id="score"></strong>
-      </section>
+      <div id="empty">
+        <h2>Пока нет привычек</h2>
+        <p>Выбери привычку, от которой хочешь отказаться, и запиши, что сделаешь вместо неё.</p>
+      </div>
+      <ul id="habits"></ul>
+      <button id="add">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>Добавить привычку
+      </button>
+      <p id="limit" class="note" hidden>Добавлено 3 из 3 привычек</p>
     </section>
+
+    <template id="habit-row">
+      <li>
+        <h2 class="habit-name"></h2>
+        <p class="preview"></p>
+        <p class="result">
+          <svg aria-hidden="true"><use href="#calendar"/></svg><span></span>
+        </p>
+        <div class="actions">
+          <button class="open-plan" aria-haspopup="dialog">
+            <svg aria-hidden="true"><use href="#bookmark"/></svg>Открыть план
+          </button>
+          <button class="mark"><svg aria-hidden="true"><use href="#flag"/></svg>Оступился</button>
+          <span class="marked" tabindex="-1" hidden>Эпизод отмечен</span>
+          <button class="remove quiet" aria-haspopup="dialog" title="Удалить привычку">
+            <svg aria-hidden="true"><use href="#trash"/></svg>
+          </button>
+        </div>
+        <div class="undos"></div>
+      </li>
+    </template>
 
     <section id="settings" hidden>
       <h1 tabindex="-1">Настройки</h1>
-      <form id="edit-form" novalidate>
-        <div>
-          <label for="edit">Мой план</label>
-          <textarea id="edit" rows="3" required aria-describedby="edit-error"></textarea>
-          <p id="edit-error" class="error"></p>
-        </div>
-        <p class="error save-error" role="alert"></p>
-        <button class="primary">Сохранить план</button>
-      </form>
-      <button class="row danger" id="delete-habit"><svg aria-hidden="true"><use href="#trash"/></svg>Удалить привычку</button>
       <div class="account">
         <h2>Аккаунт</h2>
         <p id="address"></p>
@@ -158,6 +158,31 @@
     </button>
   </footer>
   <div id="notice" role="status"></div>
+
+  <dialog id="details" aria-labelledby="habit-title">
+    <div class="drawer-header">
+      <h2 id="habit-title"></h2>
+      <button class="quiet" id="close-plan" aria-label="Закрыть план" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
+    </div>
+    <div id="view-plan">
+      <div class="plan-block">
+        <h3>Мой план</h3>
+        <p id="my-plan"></p>
+      </div>
+      <h3>Что считать эпизодом</h3>
+      <p id="definition"></p>
+      <button class="link" id="change-plan">Изменить план</button>
+      <button class="primary" id="done">Понятно</button>
+    </div>
+    <form id="edit-form" novalidate hidden>
+      <label for="edit">Мой план</label>
+      <textarea id="edit" rows="5" required aria-describedby="edit-error"></textarea>
+      <p id="edit-error" class="error"></p>
+      <p class="error save-error" role="alert"></p>
+      <button class="primary">Сохранить план</button>
+      <button class="link" type="button" id="cancel-edit">Отмена</button>
+    </form>
+  </dialog>
 
   <dialog id="demo" aria-labelledby="demo-title">
     <div class="drawer-header">
@@ -180,6 +205,7 @@
         <option value="32">День 32 · отметка в первый день</option>
         <option value="mixed">День 38 · несколько отметок</option>
       </select>
+      <label class="check"><input type="checkbox" id="three">Показать сразу три привычки</label>
       <button id="load-example" class="primary">Загрузить пример</button>
       <p>Пример заменит только данные demo@example.com и вернёт часы к местному времени.</p>
     </div>
