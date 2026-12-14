@@ -1,0 +1,9 @@
+{
+  "jsPlugins": ["eslint-plugin-sonarjs"],
+  "rules": {
+    "eslint/complexity": ["error", { "max": 8, "variant": "classic" }],
+    "sonarjs/cognitive-complexity": ["error", 10],
+    "sonarjs/no-identical-conditions": "error",
+    "sonarjs/no-identical-expressions": "error"
+  }
+}
