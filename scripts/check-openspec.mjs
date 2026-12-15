@@ -6,6 +6,18 @@ const decisions = new Set(Array.from({ length: 45 }, (_, index) =>
   `Р-${String(index + 1).padStart(2, '0')}`,
 ));
 const scenarios = [];
+const labels = ['Дано', 'Действие', 'Ожидание'];
+const cards = new Map();
+for (const area of ['access', 'habits', 'episodes', 'progress', 'demo-panel']) {
+  const path = 'docs/acceptance/' + area + '.md';
+  for (const card of readFileSync(path, 'utf8').split(/^### /m).slice(1)) {
+    const [title] = card.split(/\r?\n/);
+    const lines = card.split(/\r?\n/).filter(line => /^- \*\*(Дано|Действие|Ожидание)\*\*/.test(line));
+    const key = area + '/' + title;
+    if (cards.has(key)) throw Error('Повтор карточки ' + key);
+    cards.set(key, lines);
+  }
+}
 const errors = [];
 
 for (const capability of readdirSync(specs, { withFileTypes: true })) {
@@ -40,7 +52,7 @@ for (const capability of readdirSync(specs, { withFileTypes: true })) {
       const declaration = heading[1] === '####' && /^Scenario:\s*(.*)$/i.exec(heading[2]);
       if (declaration) {
         const id = /^\[([^\s\[\]]+)\]/.exec(declaration[1])?.[1];
-        scenario = { id, location: `${file}:${index + 1}`, steps: new Set() };
+        scenario = { id, key: capability.name + '/' + declaration[1], original: [], location: `${file}:${index + 1}`, steps: new Set() };
         scenarios.push(scenario);
       }
       continue;
@@ -52,12 +64,20 @@ for (const capability of readdirSync(specs, { withFileTypes: true })) {
       }
     }
     const step = /^\s*[-+*]\s+\*\*(GIVEN|WHEN|THEN)\*\*\s+\S/.exec(line)?.[1];
-    if (scenario && step) scenario.steps.add(step);
+    if (scenario && step) {
+      scenario.steps.add(step);
+      const label = labels[requiredSteps.indexOf(step)];
+      scenario.original.push('- **' + label + '** — ' + line.split('**' + step + '**')[1].trim());
+    }
   }
 }
 
 const declarations = new Map();
-for (const { id, location, steps } of scenarios) {
+for (const { id, location, steps, key, original } of scenarios) {
+  if (original.length !== 3 || JSON.stringify(cards.get(key)) !== JSON.stringify(original)) {
+    errors.push(location + ' — расхождение с реестром в области, заголовке или шагах ' + key);
+  }
+  cards.delete(key);
   if (!id) {
     errors.push(`${location}: В заголовке сценария нужен ID в квадратных скобках`);
   } else if (declarations.has(id)) {
@@ -72,11 +92,12 @@ for (const { id, location, steps } of scenarios) {
   }
 }
 
+for (const key of cards.keys()) errors.push('Лишняя карточка ' + key);
 if (decisions.size) errors.push(`${specs}: В требованиях нет ссылок на решения ${[...decisions].join(', ')}`);
 
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exitCode = 1;
 } else {
-  console.log(`OpenSpec: ${scenarios.length} сценариев с уникальными ID и шагами GIVEN, WHEN, THEN. Решения Р-01–Р-45 покрыты.`);
+  console.log(`OpenSpec: ${scenarios.length} сценариев с уникальными ID и шагами GIVEN, WHEN, THEN. Решения Р-01–Р-45 покрыты. С реестром совпали заголовки и ${scenarios.length * 3} шагов.`);
 }

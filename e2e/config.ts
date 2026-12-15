@@ -2,6 +2,12 @@ import { defineConfig } from "@playwright/test";
 export function suite(name: "product" | "panel" | "prototype") {
   const prototype = name === "prototype";
   return defineConfig({
+    metadata: {
+      run: process.env.ACCEPTANCE_ID,
+      mode: process.env.ACCEPTANCE_MODE,
+      revision: process.env.ACCEPTANCE_REVISION,
+      prodFlag: process.env.ACCEPTANCE_PROD_FLAG,
+    },
     testDir: "./e2e",
     testMatch: prototype
       ? "**/*.spec.ts"

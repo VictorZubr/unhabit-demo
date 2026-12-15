@@ -4,30 +4,22 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { expect } from "@playwright/test";
 
-export type Operation =
-  | "send"
-  | "login"
-  | "list"
-  | "create"
-  | "edit"
-  | "episode"
-  | "remove"
-  | "logout"
-  | "delete"
-  | "session";
-export type Event = {
-  operation: Operation;
-  phase: "sent" | "received" | "committed" | "rejected" | "held" | "delivered" | "lost";
-  at: number;
-  key?: string;
-  habits?: string[];
-  score?: string;
-};
-export type RecordView = { id: string; name: string; start: string; dates: string[] };
-type Reply = { error?: string; events: Event[]; habits: RecordView[] };
-
+import {
+  validate,
+  completed,
+  activeHolds,
+  chain,
+  loss,
+  type Event,
+  type Command,
+  type Commands,
+  type Request,
+  type Operation,
+  type TargetHabit,
+} from "./protocol";
+export type { Operation, Event, RecordView } from "./protocol";
 // Наблюдатель в отдельном тестовом окружении. Никаких команд через API приложения.
-async function receive(file: string): Promise<Reply> {
+async function receive(file: string): Promise<unknown> {
   const deadline = Date.now() + 10000;
   while (Date.now() < deadline) {
     try {
@@ -43,15 +35,33 @@ async function receive(file: string): Promise<Reply> {
 }
 export class Controls {
   readonly run = randomUUID();
-  async query(command: string, payload: object = {}) {
+  started = false;
+  async query<K extends Command>(
+    command: K,
+    ...args: undefined extends Commands[K] ? [Commands[K]?] : [Commands[K]]
+  ) {
+    const payload = args[0];
+    if (command === "begin") this.started = true;
     const dir = process.env.E2E_CONTROL_DIR;
     if (!dir) throw Error("Для этой проверки требуется E2E_CONTROL_DIR");
-    const path = join(dir, randomUUID());
-    await writeFile(path + ".tmp", JSON.stringify({ run: this.run, command, ...payload }));
+    const request: Request = {
+      version: 1,
+      run: this.run,
+      id: randomUUID(),
+      expires: Date.now() + 10000,
+      command,
+      payload,
+    };
+    const path = join(dir, request.id);
+    await writeFile(path + ".tmp", JSON.stringify(request), { flag: "wx" });
     await rename(path + ".tmp", path + ".request");
-    const result = await receive(path + ".response");
-    if (result.error) throw Error("Окружение не выполнило " + command);
-    return result;
+    try {
+      return validate(request, await receive(path + ".response"));
+    } finally {
+      await unlink(path + ".request").catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== "ENOENT") throw error;
+      });
+    }
   }
   async events(operation: Operation, phase: Event["phase"]) {
     const data = await this.query("observe");
@@ -66,8 +76,55 @@ export class Controls {
   async hold(operation: Operation, point: "request" | "response" = "response") {
     await this.query("hold", { operation, point });
   }
-  async release(operation: Operation) {
-    await this.query("release", { operation });
+  async held(operation: Operation, wait = false) {
+    if (wait)
+      await expect
+        .poll(async () => activeHolds((await this.query("observe")).events, operation).length)
+        .toBeGreaterThan(0);
+    const events = (await this.query("observe")).events;
+    const active = activeHolds(events, operation);
+    expect(active).toHaveLength(1);
+    chain(events, active[0], ["sent", "held"]);
+    return active[0];
+  }
+  async release(operation: Operation, drop = false) {
+    const { request } = await this.held(operation);
+    await this.query(drop ? "dropHeld" : "release", { operation, request });
+    return request;
+  }
+  async completion(
+    operation: Operation,
+    client: string,
+    cause?: string,
+    outcome = "ok",
+    after = 0,
+  ) {
+    const match = (e: Event) =>
+      e.seq > after &&
+      e.operation === operation &&
+      e.client === client &&
+      (!cause || e.cause === cause);
+    const read = async () => (await this.query("observe")).events;
+    await expect
+      .poll(async () => {
+        const events = await read();
+        const sent = events.find((e) => e.phase === "sent" && match(e));
+        return events.some((e) => e.request === sent?.request && e.phase === "settled");
+      })
+      .toBe(true);
+    return completed(await read(), match, outcome);
+  }
+  async delivered(request: string) {
+    await expect
+      .poll(async () =>
+        (await this.query("observe")).events.some(
+          (e) => e.request === request && e.phase === "settled",
+        ),
+      )
+      .toBe(true);
+    const { events } = await this.query("observe");
+    const start = events.find((e) => e.request === request)!;
+    return chain(events, start, ["sent", "held", "delivered", "settled"])[2];
   }
   async lose(operation: Operation, point: "request" | "response") {
     await this.query("lose", { operation, point });
@@ -80,21 +137,9 @@ export class Controls {
     followUp: Operation,
     point: "request" | "response",
     unknown: boolean,
+    target?: TargetHabit,
   ) {
     const { events } = await this.query("observe");
-    const order = events.map((e) => e.operation + "." + e.phase);
-    const expected = [operation + ".sent"];
-    if (point === "response") expected.push(operation + ".committed");
-    else expect(order).not.toContain(operation + ".received");
-    expected.push(
-      operation + ".lost",
-      followUp + ".sent",
-      followUp + (unknown ? ".lost" : ".delivered"),
-    );
-    let position = -1;
-    for (const step of expected) {
-      position = order.indexOf(step, position + 1);
-      expect(position, step + " в журнале " + order.join(" → ")).toBeGreaterThanOrEqual(0);
-    }
+    return loss(events, operation, followUp, point, unknown, target);
   }
 }

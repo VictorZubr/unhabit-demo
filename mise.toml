@@ -5,7 +5,7 @@ rumdl = "0.4.2"
 
 [tasks.arch]
 description = "Проверить независимость эталона и граф импортов"
-run = "pnpm exec depcruise --config .dependency-cruiser.cjs e2e scripts/acceptance playwright.config.ts playwright.panel.config.ts playwright.prototype.config.ts"
+run = ["node scripts/acceptance/boundaries.mts", "pnpm exec depcruise --config .dependency-cruiser.cjs e2e scripts/acceptance playwright.config.ts playwright.panel.config.ts playwright.prototype.config.ts"]
 
 [tasks.check]
 description = "Проверить спецификацию, документацию, прототип и эталон приёмки"
@@ -18,6 +18,6 @@ run = [
   "pnpm exec oxlint --deny-warnings e2e scripts/acceptance playwright.config.ts playwright.panel.config.ts playwright.prototype.config.ts",
   "pnpm exec oxfmt --check e2e scripts/acceptance playwright.config.ts playwright.panel.config.ts playwright.prototype.config.ts .dependency-cruiser.cjs .oxlintrc.json tsconfig.json",
   "mise run arch",
-  "node --test scripts/acceptance/compare.test.mts",
+  "node --test scripts/acceptance/*.test.mts",
   "pnpm check:lists",
 ]

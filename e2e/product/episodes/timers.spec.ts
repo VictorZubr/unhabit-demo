@@ -10,12 +10,25 @@ import {
   logout,
   Scenario,
   Screen,
+  readable,
 } from "../../fixtures/test";
 const cancel = "Отменить";
 async function start(s: Scenario, u: Screen) {
   await s.seed(u);
   await s.clear();
   await u.press(mark);
+}
+async function verifyPair(s: Scenario, u: Screen, i: number) {
+  await u.preview("Книга");
+  await u.preview("Чай", 1);
+  if (s.proto) return;
+  const { events, habits } = await s.control.query("observe", { email: s.email, settled: true });
+  const sent = events.filter((e) => e.operation === "episode" && e.phase === "sent");
+  expect(sent).toHaveLength(1);
+  expect(habits.map((h) => h.plan)).toEqual(["Книга", "Чай"]);
+  expect(sent[0]).toMatchObject({ client: u.client, habit: habits[i].id, date: "2026-01-01" });
+  expect(habits[i].dates).toEqual(["2026-01-01"]);
+  expect(habits[1 - i].dates).toEqual([]);
 }
 async function two(s: Scenario, u: Screen) {
   await s.seed(u, [sleep, ["Сон", "Экран", "Чай"]]);
@@ -27,11 +40,12 @@ async function two(s: Scenario, u: Screen) {
   await u.remaining(10, 1);
 }
 async function noWrite(s: Scenario) {
-  expect(s.writes).toEqual([]);
+  await s.sent("episodeDelete", 0);
   await s.sent("episode", 0);
 }
 async function locked(u: Screen) {
-  for (const name of [mark, cancel, send]) await expect(u.action(name)).toHaveCount(0);
+  await u.blocked(mark);
+  for (const name of [cancel, send]) await expect(u.action(name)).toHaveCount(0);
 }
 async function success(u: Screen) {
   await u.see(/Эпизод записан.*Сон/);
@@ -40,8 +54,8 @@ async function success(u: Screen) {
 }
 test("[EPISODE-01] Первые десять секунд", async ({ ui: u, scenario: s }) => {
   await start(s, u);
-  await u.score("Книга");
-  await u.score("за сегодня");
+  await u.preview("Книга");
+  await u.status("за сегодня");
   await u.remaining(10);
   await expect(u.action(cancel)).toBeEnabled();
   await expect(u.action(send)).toBeEnabled();
@@ -74,17 +88,20 @@ test("[EPISODE-03] Отмена на границе", async ({ ui: u, scenario: 
 });
 test("[EPISODE-04] Переход через предел", async ({ ui: u, scenario: s }) => {
   await start(s, u);
-  await s.hold("episode");
-  await s.advance(10000);
+  const finish = await s.observeSave(u);
+  await s.advance(8500);
+  await u.remaining(2);
+  await noWrite(s);
+  await s.advance(1500);
   await noWrite(s);
   await s.advance(s.proto ? 1000 : 1);
-  await u.score("Сохраняем эпизод");
-  await locked(u);
+  await u.status("Сохраняем эпизод");
+  for (const name of [mark, cancel, send]) await u.blocked(name);
   await u.absent(/Эпизод записан/);
   await u.absent("Эпизод отмечен");
   await s.sent("episode", 1);
   await s.advance(1000);
-  await s.release("episode");
+  await finish();
   await success(u);
   await u.page.reload();
   await u.recorded();
@@ -94,12 +111,12 @@ test("[EPISODE-04] Переход через предел", async ({ ui: u, scen
 test("[EPISODE-05] Отправка на третьей секунде", async ({ ui: u, scenario: s }) => {
   await start(s, u);
   await s.advance(3000);
-  await s.hold("episode");
+  const finish = await s.observeSave(u);
   await u.press(send);
   await expect(u.modal).toBeHidden();
   await locked(u);
   await s.sent("episode", 1);
-  await s.release("episode");
+  await finish();
   await success(u);
   await s.advance(7001);
   await u.recorded();
@@ -115,8 +132,9 @@ test("[EPISODE-06] Отмена второго таймера", async ({ ui: u, 
   await u.page.reload();
   await u.recorded();
   await u.ready(1);
-  await u.score("Книга");
-  await u.score("Чай", 1);
+  await u.preview("Книга");
+  await u.preview("Чай", 1);
+  await verifyPair(s, u, 0);
   await s.sent("episode", 1);
 });
 test("[EPISODE-06] Отмена первой на границе", async ({ ui: u, scenario: s }) => {
@@ -131,6 +149,7 @@ test("[EPISODE-06] Отмена первой на границе", async ({ ui: 
   await u.page.reload();
   await u.ready();
   await u.recorded(1);
+  await verifyPair(s, u, 1);
   await s.sent("episode", 1);
 });
 test("[EPISODE-07] Фокус при подтверждении", async ({ ui: u, scenario: s }) => {
@@ -139,12 +158,14 @@ test("[EPISODE-07] Фокус при подтверждении", async ({ ui: u
   await s.advance(8000);
   await u.remaining(2);
   await u.edit(1);
-  await s.hold("episode");
+  const finish = await s.observeSave(u);
   await s.advance(2001);
   const plan = u.fields()[2];
+  if (!s.proto) await s.waitHeld("episode");
   await plan.fill("Про");
-  await s.release("episode");
+  await finish();
   await u.see(/Эпизод записан.*Сон/);
+  await readable(u.text(/Эпизод записан.*Сон/));
   await expect(plan).toBeFocused();
   await u.page.keyboard.insertText("гулка");
   await expect(plan).toHaveValue("Прогулка");
@@ -162,9 +183,17 @@ test("[EPISODE-08] Перезагрузка на четвёртой секунд
   await noWrite(s);
 });
 test("[EPISODE-09] Два таймера при закрытии", async ({ ui: u, scenario: s }) => {
-  await two(s, u);
+  await s.seed(u, [sleep, ["Сон", "Экран", "Чай"]]);
+  await s.clear();
+  await u.press(mark);
+  await s.advance(2000);
+  await u.press(mark, 1);
+  await s.advance(2000);
+  await u.remaining(6);
+  await u.remaining(8, 1);
   const next = await u.page.context().newPage();
-  await u.page.close();
+  await u.page.bringToFront();
+  await u.closeTab();
   await s.advance(60000);
   const b = await s.attach(next);
   await b.ready();
@@ -174,7 +203,7 @@ test("[EPISODE-09] Два таймера при закрытии", async ({ ui: 
 });
 test("[EPISODE-10] Выход до срока", async ({ ui: u, scenario: s }) => {
   await two(s, u);
-  await u.exit();
+  await s.retryLogout(u);
   await s.advance(60000);
   await s.login(u);
   await u.ready();
@@ -201,6 +230,7 @@ test("[EPISODE-11] Отсчёт в настройках", async ({ ui: u, scenar
 });
 test("[EPISODE-12] Удаление при двух отсчётах", async ({ ui: u, scenario: s }) => {
   await s.seed(u, [sleep, sugar]);
+  const neighbor = s.proto ? undefined : (await s.control.histories(s.email))[1];
   await s.clear();
   await u.press(mark);
   await s.advance(2000);
@@ -213,11 +243,27 @@ test("[EPISODE-12] Удаление при двух отсчётах", async ({ 
   await u.remaining(6);
   await s.advance(4001);
   await s.sent("episode", 0);
-  await s.advance(2000);
+  await s.advance(1998);
+  await u.remaining(1);
+  await s.advance(1);
+  await expect(u.action(cancel)).toBeEnabled();
+  await s.sent("episode", 0);
+  await s.advance(1);
   await u.recorded();
   await u.page.reload();
   await u.recorded();
   await s.sent("episode", 1);
+  if (!s.proto) {
+    expect(neighbor).toBeDefined();
+    expect((await s.control.events("episode", "sent"))[0]).toMatchObject({
+      client: u.client,
+      habit: neighbor!.id,
+      date: "2026-01-01",
+      at: s.time,
+      clientAt: s.time,
+    });
+    expect(await s.control.histories(s.email)).toEqual([{ ...neighbor, dates: ["2026-01-01"] }]);
+  }
 });
 test("[EPISODE-13] Обновление до ответа", { tag: "@server" }, async ({ ui: u, scenario: s }) => {
   await start(s, u);

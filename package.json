@@ -17,6 +17,7 @@
     "eslint-plugin-sonarjs": "4.2.3",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "zod": "4.6.7"
   }
 }

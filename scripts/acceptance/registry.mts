@@ -2,6 +2,18 @@ import { readFileSync } from "node:fs";
 import { strict as assert } from "node:assert";
 const areas = ["access", "habits", "episodes", "progress", "demo-panel"];
 export type Suite = "product" | "panel" | "prototype";
+export function selection(suite: Suite, args: string[]) {
+  const option = args.find((arg) => arg.startsWith("--prod-flag="));
+  if (!option) return { ids: args, prodFlag: suite === "panel" ? "on" : undefined };
+  const ids = args.filter((arg) => arg !== option);
+  assert(
+    suite === "panel" && args.length === 2 && ids[0] === "DEMO-03",
+    "--prod-flag разрешён только для отдельного DEMO-03",
+  );
+  const prodFlag = option.slice("--prod-flag=".length);
+  assert(["on", "off", "default"].includes(prodFlag), "Нужен on, off или default");
+  return { ids, prodFlag };
+}
 type Entry = { id: string; title: string; method: string; prototype: boolean };
 function parseCard(card: string): Entry[] {
   const id = card.match(/^\[([A-Z]+-\d{2})\] /)?.[1];
