@@ -1,0 +1,7 @@
+# oxfmt проверяет эти пути с окончаниями LF, в том числе в Windows.
+/e2e/** text eol=lf
+/scripts/acceptance/** text eol=lf
+/playwright*.ts text eol=lf
+/.dependency-cruiser.cjs text eol=lf
+/.oxlintrc.json text eol=lf
+/tsconfig.json text eol=lf

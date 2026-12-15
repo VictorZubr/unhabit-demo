@@ -3,11 +3,21 @@ node = "24.24.0" # Включает npm 11.21.3
 pnpm = "10.34.10"
 rumdl = "0.4.2"
 
+[tasks.arch]
+description = "Проверить независимость эталона и граф импортов"
+run = ["node scripts/acceptance/boundaries.mts", "pnpm exec depcruise --config .dependency-cruiser.cjs e2e scripts/acceptance playwright.config.ts playwright.panel.config.ts playwright.prototype.config.ts"]
+
 [tasks.check]
-description = "Проверить OpenSpec, документацию и синтаксис прототипа"
+description = "Проверить спецификацию, документацию, прототип и эталон приёмки"
 run = [
   "pnpm exec openspec validate demo-behavior --strict",
   "node scripts/check-openspec.mjs",
   "rumdl check --no-cache --deny-config-warnings .",
   "node --check prototype/app.js",
+  "pnpm exec tsc --noEmit",
+  "pnpm exec oxlint --deny-warnings e2e scripts/acceptance playwright.config.ts playwright.panel.config.ts playwright.prototype.config.ts",
+  "pnpm exec oxfmt --check e2e scripts/acceptance playwright.config.ts playwright.panel.config.ts playwright.prototype.config.ts .dependency-cruiser.cjs .oxlintrc.json tsconfig.json",
+  "mise run arch",
+  "node --test scripts/acceptance/*.test.mts",
+  "pnpm check:lists",
 ]
