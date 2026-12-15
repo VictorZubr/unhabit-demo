@@ -1,0 +1,22 @@
+{
+  "name": "unhabit-today-preview",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node make-preview.mjs today && vite build --mode habit-form && node make-preview.mjs habit-form"
+  },
+  "dependencies": {
+    "@mantine/core": "9.9.1",
+    "@mantine/hooks": "9.9.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.4",
+    "typescript": "6.0.3",
+    "vite": "8.4.4"
+  }
+}
