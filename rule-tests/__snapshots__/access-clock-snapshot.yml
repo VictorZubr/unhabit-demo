@@ -1,0 +1,26 @@
+id: access-clock
+snapshots:
+  datetime.datetime.utcnow():
+    labels:
+    - source: datetime.datetime.utcnow()
+      style: primary
+      start: 0
+      end: 26
+  from time import time:
+    labels:
+    - source: from time import time
+      style: primary
+      start: 0
+      end: 21
+  issued = datetime.now(UTC):
+    labels:
+    - source: datetime.now(UTC)
+      style: primary
+      start: 9
+      end: 26
+  time.time():
+    labels:
+    - source: time.time()
+      style: primary
+      start: 0
+      end: 11

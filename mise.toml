@@ -1,11 +1,19 @@
 [tools]
+python = "3.14.11"
+uv = "0.13.15"
 node = "24.24.0" # Включает npm 11.21.3
 pnpm = "10.34.10"
 rumdl = "0.4.2"
 
 [tasks.arch]
 description = "Проверить независимость эталона и граф импортов"
-run = ["node scripts/acceptance/boundaries.mts", "pnpm exec depcruise --config .dependency-cruiser.cjs e2e scripts/acceptance playwright.config.ts playwright.panel.config.ts playwright.prototype.config.ts"]
+run = [
+  "node scripts/acceptance/boundaries.mts",
+  "pnpm exec depcruise --config .dependency-cruiser.cjs e2e scripts/acceptance playwright.config.ts playwright.panel.config.ts playwright.prototype.config.ts apps/web/src apps/web/vite.config.ts packages/contracts",
+  "uv run --locked --directory apps/api lint-imports",
+  "pnpm exec ast-grep test",
+  "pnpm exec ast-grep scan apps/api/src",
+]
 
 [tasks.check]
 description = "Проверить спецификацию, документацию, прототип и эталон приёмки"
@@ -15,9 +23,39 @@ run = [
   "rumdl check --no-cache --deny-config-warnings .",
   "node --check prototype/app.js",
   "pnpm exec tsc --noEmit",
+  "node packages/contracts/generate.mjs --check",
+  "pnpm --filter @unhabit/web typecheck",
+  "pnpm exec oxlint --deny-warnings apps/web/src apps/web/vite.config.ts packages/contracts/generate.mjs",
+  "pnpm exec oxfmt --check apps/web/src apps/web/vite.config.ts packages/contracts/generate.mjs",
+  "uv run --locked --directory apps/api ruff check . ../../scripts/pilot.py ../../scripts/stand.py",
+  "uv run --locked --directory apps/api ruff format --check . ../../scripts/pilot.py ../../scripts/stand.py",
+  "uv run --locked --directory apps/api complexipy src tests",
+  "uv run --locked --directory apps/api mypy src tests",
   "pnpm exec oxlint --deny-warnings e2e scripts/acceptance playwright.config.ts playwright.panel.config.ts playwright.prototype.config.ts",
   "pnpm exec oxfmt --check e2e scripts/acceptance playwright.config.ts playwright.panel.config.ts playwright.prototype.config.ts .dependency-cruiser.cjs .oxlintrc.json tsconfig.json",
   "mise run arch",
   "node --test scripts/acceptance/*.test.mts",
   "pnpm check:lists",
 ]
+
+[tasks.contracts]
+run = "node packages/contracts/generate.mjs"
+
+[tasks.migrate]
+run = "uv run --locked --project apps/api python scripts/pilot.py migrate"
+
+[tasks.test]
+run = "uv run --locked --project apps/api python scripts/pilot.py test"
+
+[tasks.build]
+run = "uv run --locked --project apps/api python scripts/pilot.py build"
+
+[tasks.dev]
+depends = ["build", "migrate"]
+run = "uv run --locked --project apps/api python scripts/pilot.py dev"
+
+[tasks.acceptance]
+run = "uv run --locked --project apps/api python scripts/pilot.py acceptance"
+
+[tasks.verify]
+run = ["mise run check", "mise run test", "mise run build", "mise run acceptance"]

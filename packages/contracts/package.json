@@ -1,0 +1,10 @@
+{
+  "name": "@unhabit/contracts",
+  "private": true,
+  "types": "./index.d.ts",
+  "type": "module",
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}
