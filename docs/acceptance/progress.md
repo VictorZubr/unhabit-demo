@@ -6,7 +6,7 @@
 
 ### [DAY-01] Первый день с эпизодом
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/progress/spec.md#scenario-day-01-первый-день-с-эпизодом) · В день старта ещё нет завершённых дат.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/progress/spec.md#scenario-day-01-первый-день-с-эпизодом) · В день старта ещё нет завершённых дат.
 
 - **Дано** — сегодня создана привычка
 - **Действие** — подтвердить эпизод сегодня и вернуться завтра
@@ -18,7 +18,7 @@
 
 ### [DAY-02] Переход через полночь
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/progress/spec.md#scenario-day-02-переход-через-полночь) · Подтверждённый эпизод меняет результат в местную полночь.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/progress/spec.md#scenario-day-02-переход-через-полночь) · Подтверждённый эпизод меняет результат в местную полночь.
 
 - **Дано** — первые восемь дней без отметок
 - **Действие** — на девятый день сохранить эпизод, оставить список открытым до полуночи и перезагрузить
@@ -30,7 +30,7 @@
 
 ### [DAY-03] Сдвиг окна
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/progress/spec.md#scenario-day-03-сдвиг-окна) · После тридцати завершённых дат начало окна сдвигается.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/progress/spec.md#scenario-day-03-сдвиг-окна) · После тридцати завершённых дат начало окна сдвигается.
 
 - **Дано** — единственный эпизод сохранён в первый день
 - **Действие** — открыть список утром 31-го дня и вернуться на 32-й
@@ -43,7 +43,7 @@
 
 ### [DAY-04] Обе границы окна
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/progress/spec.md#scenario-day-04-обе-границы-окна) · Левая граница последних тридцати завершённых дней включена.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/progress/spec.md#scenario-day-04-обе-границы-окна) · Левая граница последних тридцати завершённых дней включена.
 
 - **Дано** — эпизоды за дни 1, 8, 12, 21, 33
 - **Действие** — открыть список на 38-й день
@@ -56,7 +56,7 @@
 
 ### [DAY-05] Разный старт
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/progress/spec.md#scenario-day-05-разный-старт) · Начало отсчёта индивидуально, посещать приложение ежедневно не нужно.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/progress/spec.md#scenario-day-05-разный-старт) · Начало отсчёта индивидуально, посещать приложение ежедневно не нужно.
 
 - **Дано** — первая привычка создана 1 января, вторая 4 января, отметок нет
 - **Действие** — не открывать приложение до 9 января и войти вновь
@@ -70,7 +70,7 @@
 
 ### [ZONE-01] Поездка вперёд
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/progress/spec.md#scenario-zone-01-поездка-вперёд) · Два устройства могут видеть разные местные дни одной истории.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/progress/spec.md#scenario-zone-01-поездка-вперёд) · Два устройства могут видеть разные местные дни одной истории.
 
 - **Дано** — привычка создана 2 января, единственный эпизод записан 10 января в 23:30 при UTC+3
 - **Действие** — открыть тот же аккаунт в тот же момент при UTC+4
@@ -82,7 +82,7 @@
 
 ### [ZONE-02] Повтор даты
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/progress/spec.md#scenario-zone-02-повтор-даты) · Возвращение в ту же дату не даёт второй попытки.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/progress/spec.md#scenario-zone-02-повтор-даты) · Возвращение в ту же дату не даёт второй попытки.
 
 - **Дано** — в местное 10 января уже есть эпизод, на устройстве 11 января 00:30 при UTC+4
 - **Действие** — переключить пояс на UTC+3 и вернуться к списку
@@ -94,7 +94,7 @@
 
 ### [ZONE-03] Пропущенная дата
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/progress/spec.md#scenario-zone-03-пропущенная-дата) · Пропущенная календарная дата входит в результат.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/progress/spec.md#scenario-zone-03-пропущенная-дата) · Пропущенная календарная дата входит в результат.
 
 - **Дано** — старт 2 января, по 10 января отметок нет
 - **Действие** — сменить пояс так, что следующая видимая дата 12 января
@@ -106,7 +106,7 @@
 
 ### [ZONE-04] Раньше начала
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/progress/spec.md#scenario-zone-04-раньше-начала) · До старта ограничена только отметка конкретной привычки.
+[OpenSpec](../../openspec/changes/edit-plan/specs/progress/spec.md#scenario-zone-04-раньше-начала) · До старта ограничена только отметка конкретной привычки.
 
 - **Дано** — привычка создана 11 января в 00:30 при UTC+4, другая существует с 9 января
 - **Действие** — в тот же момент открыть список при UTC+3 и изменить план новой привычки
@@ -118,7 +118,7 @@
 
 ### [ZONE-05] Смена пояса в ожидании
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/progress/spec.md#scenario-zone-05-смена-пояса-в-ожидании) · За дату отвечает пояс нажатия, за прогресс — текущий.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/progress/spec.md#scenario-zone-05-смена-пояса-в-ожидании) · За дату отвечает пояс нажатия, за прогресс — текущий.
 
 - **Дано** — первые восемь дней с 2 января без отметок
 - **Действие** — 10 января в 23:30 при UTC+3 нажать «Оступился», до отправки перейти на UTC+4 и сохранить

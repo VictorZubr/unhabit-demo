@@ -6,7 +6,7 @@
 
 ### [EPISODE-01] Начало ожидания
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-01-начало-ожидания) · Начало ожидания локально и оставляет выбор пользователю.
+[OpenSpec](../../openspec/changes/record-cancel-episodes/specs/episodes/spec.md#scenario-episode-01-начало-ожидания) · Начало ожидания локально и оставляет выбор пользователю.
 
 - **Дано** — сегодня эпизода нет
 - **Действие** — нажать «Оступился»
@@ -18,7 +18,7 @@
 
 ### [EPISODE-02] Отмена до границы
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-02-отмена-до-границы) · До конца срока отмена локальна, новую отметку можно начать сразу.
+[OpenSpec](../../openspec/changes/record-cancel-episodes/specs/episodes/spec.md#scenario-episode-02-отмена-до-границы) · До конца срока отмена локальна, новую отметку можно начать сразу.
 
 - **Дано** — после нажатия прошло 9 999 мс
 - **Действие** — отменить и снова нажать «Оступился»
@@ -30,7 +30,7 @@
 
 ### [EPISODE-03] Ровно десять секунд
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-03-ровно-десять-секунд) · В последнюю допустимую миллисекунду приоритет у отмены.
+[OpenSpec](../../openspec/changes/record-cancel-episodes/specs/episodes/spec.md#scenario-episode-03-ровно-десять-секунд) · В последнюю допустимую миллисекунду приоритет у отмены.
 
 - **Дано** — прошло ровно 10 000 мс, отправки ещё нет
 - **Действие** — нажать «Отменить» и обновить страницу
@@ -42,7 +42,7 @@
 
 ### [EPISODE-04] Первая миллисекунда за границей
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-04-первая-миллисекунда-за-границей) · Первая миллисекунда за сроком запускает единственную отправку.
+[OpenSpec](../../openspec/changes/record-cancel-episodes/specs/episodes/spec.md#scenario-episode-04-первая-миллисекунда-за-границей) · Первая миллисекунда за сроком запускает единственную отправку.
 
 - **Дано** — есть предварительная отметка, ответ на запись задержан
 - **Действие** — оставить отметку до 10 001 мс, затем дождаться ответа
@@ -54,7 +54,7 @@
 
 ### [EPISODE-05] Досрочная запись
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-05-досрочная-запись) · Команда завершает ожидание немедленно и окончательно.
+[OpenSpec](../../openspec/changes/record-cancel-episodes/specs/episodes/spec.md#scenario-episode-05-досрочная-запись) · Команда завершает ожидание немедленно и окончательно.
 
 - **Дано** — с начала прошло 3 секунды
 - **Действие** — нажать «Записать сейчас»
@@ -68,7 +68,7 @@
 
 ### [EPISODE-06] Два таймера
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-06-два-таймера) · У каждой тёзки свой отсчёт и своя цель отмены.
+[OpenSpec](../../openspec/changes/record-cancel-episodes/specs/episodes/spec.md#scenario-episode-06-два-таймера) · У каждой тёзки свой отсчёт и своя цель отмены.
 
 - **Дано** — две одноимённые привычки с разными планами
 - **Действие** — отметить первую, через четыре секунды вторую, отменить вторую и дождаться записи первой
@@ -81,7 +81,7 @@
 
 ### [EPISODE-07] Переход к редактированию
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-07-переход-к-редактированию) · Сохранение продолжается под диалогом и не мешает вводу.
+[OpenSpec](../../openspec/changes/edit-plan/specs/episodes/spec.md#scenario-episode-07-переход-к-редактированию) · Сохранение продолжается под диалогом и не мешает вводу.
 
 - **Дано** — у «Сон» осталось две секунды
 - **Действие** — открыть другую привычку и начать ввод во время сохранения «Сон»
@@ -93,7 +93,7 @@
 
 ### [EPISODE-08] Перезагрузка
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-08-перезагрузка) · Обновление сбрасывает ещё не отправленную отметку.
+[OpenSpec](../../openspec/changes/record-cancel-episodes/specs/episodes/spec.md#scenario-episode-08-перезагрузка) · Обновление сбрасывает ещё не отправленную отметку.
 
 - **Дано** — до отправки осталось 6 секунд
 - **Действие** — обновить страницу и дождаться исходного срока
@@ -105,7 +105,7 @@
 
 ### [EPISODE-09] Закрытие вкладки
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-09-закрытие-вкладки) · Закрытие вкладки не создаёт очередь.
+[OpenSpec](../../openspec/changes/record-cancel-episodes/specs/episodes/spec.md#scenario-episode-09-закрытие-вкладки) · Закрытие вкладки не создаёт очередь.
 
 - **Дано** — две предварительные отметки ещё не отправлены
 - **Действие** — закрыть вкладку и вернуться через минуту
@@ -117,7 +117,7 @@
 
 ### [EPISODE-10] Выход
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-10-выход) · Успешный выход отбрасывает обе предварительные отметки.
+[OpenSpec](../../openspec/changes/record-cancel-episodes/specs/episodes/spec.md#scenario-episode-10-выход) · Успешный выход отбрасывает обе предварительные отметки.
 
 - **Дано** — оба таймера активны
 - **Действие** — перейти в настройки, успешно выйти до отправки и войти вновь
@@ -129,7 +129,7 @@
 
 ### [EPISODE-11] Отказ выхода
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-11-отказ-выхода) · При отказе выхода действует исходный срок.
+[OpenSpec](../../openspec/changes/manage-sessions-delete-account/specs/episodes/spec.md#scenario-episode-11-отказ-выхода) · При отказе выхода действует исходный срок.
 
 - **Дано** — до отправки осталось 5 секунд
 - **Действие** — в настройках получить отказ выхода, остаться до конца отсчёта и вернуться на «Сегодня»
@@ -141,7 +141,7 @@
 
 ### [EPISODE-12] Удаление до отправки
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-12-удаление-до-отправки) · Удаление снимает только ожидание выбранной строки.
+[OpenSpec](../../openspec/changes/remove-habit/specs/episodes/spec.md#scenario-episode-12-удаление-до-отправки) · Удаление снимает только ожидание выбранной строки.
 
 - **Дано** — у двух привычек идёт отсчёт
 - **Действие** — до истечения срока подтвердить удаление первой
@@ -153,7 +153,7 @@
 
 ### [EPISODE-13] Перезагрузка после отправки
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-13-перезагрузка-после-отправки) · После перезагрузки виден уже зафиксированный эпизод.
+[OpenSpec](../../openspec/changes/record-cancel-episodes/specs/episodes/spec.md#scenario-episode-13-перезагрузка-после-отправки) · После перезагрузки виден уже зафиксированный эпизод.
 
 - **Дано** — сервер принял досрочную запись, ответ ещё не показан
 - **Действие** — обновить страницу
@@ -167,7 +167,7 @@
 
 ### [EPISODE-14] Отмена за вчера
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-14-отмена-за-вчера) · Полночь не обрывает период локальной отмены.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/episodes/spec.md#scenario-episode-14-отмена-за-вчера) · Полночь не обрывает период локальной отмены.
 
 - **Дано** — девятый день, 8 чистых дней, «Оступился» нажато в 23:59:57
 - **Действие** — в 00:00:01 проверить экран, отменить и перезагрузить
@@ -179,7 +179,7 @@
 
 ### [EPISODE-15] Успех за вчера
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-15-успех-за-вчера) · Автоматическая запись относится ко дню первого нажатия.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/episodes/spec.md#scenario-episode-15-успех-за-вчера) · Автоматическая запись относится ко дню первого нажатия.
 
 - **Дано** — первые восемь дней без эпизодов, на девятый день отметка начата в 23:59:57
 - **Действие** — в 00:00:07 проверить экран и дождаться автоматического сохранения после границы
@@ -192,7 +192,7 @@
 
 ### [EPISODE-16] Ответ после смены даты
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-16-ответ-после-смены-даты) · Ожидающая вкладка временно исключает только собственную неподтверждённую запись.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/episodes/spec.md#scenario-episode-16-ответ-после-смены-даты) · Ожидающая вкладка временно исключает только собственную неподтверждённую запись.
 
 - **Дано** — девятый день, восемь чистых дней
 - **Действие** — в 23:59:59 нажать «Оступился» и сразу «Записать сейчас», получить ответ в 00:00:02
@@ -209,7 +209,7 @@
 
 ### [EPISODE-17] Отказ в текущий день
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-17-отказ-в-текущий-день) · Явный отказ сегодня разрешает новую попытку с полным отсчётом.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/episodes/spec.md#scenario-episode-17-отказ-в-текущий-день) · Явный отказ сегодня разрешает новую попытку с полным отсчётом.
 
 - **Дано** — запись завершится отказом
 - **Действие** — дождаться автосохранения, после ошибки отметить заново и записать сейчас
@@ -221,7 +221,7 @@
 
 ### [EPISODE-18] Отказ за вчера
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-18-отказ-за-вчера) · Отказ за завершённую дату исключает повтор за вчера.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/episodes/spec.md#scenario-episode-18-отказ-за-вчера) · Отказ за завершённую дату исключает повтор за вчера.
 
 - **Дано** — девятый день, восемь чистых дней, предварительная отметка в 23:59:57
 - **Действие** — после полуночи получить отказ сохранения
@@ -233,7 +233,7 @@
 
 ### [EPISODE-19] Неизвестный результат
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-19-неизвестный-результат) · Неподтверждённую запись можно повторить вручную без второго эпизода.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/episodes/spec.md#scenario-episode-19-неизвестный-результат) · Неподтверждённую запись можно повторить вручную без второго эпизода.
 
 - **Дано** — эпизод записан, но ответ потерян
 - **Действие** — после сообщения о неподтверждённой записи повторно нажать «Оступился» и «Записать сейчас» в тот же день
@@ -246,7 +246,7 @@
 
 ### [EPISODE-20] Потеря связи до записи
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/episodes/spec.md#scenario-episode-20-потеря-связи-до-записи) · При недоставленном запросе нет подтверждённого отказа и автоматической отправки.
+[OpenSpec](../../openspec/changes/record-cancel-episodes/specs/episodes/spec.md#scenario-episode-20-потеря-связи-до-записи) · При недоставленном запросе нет подтверждённого отказа и автоматической отправки.
 
 - **Дано** — сервер не получил запрос, подтверждение невозможно
 - **Действие** — дождаться сообщения, восстановить связь и без ручного повтора обновить страницу
