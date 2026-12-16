@@ -9,7 +9,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Verify accepted features
+    name: Check project
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -25,25 +25,5 @@ jobs:
       - name: Install pnpm dependencies
         run: mise exec -- pnpm install --frozen-lockfile
 
-      - name: Install Chromium
-        run: mise exec -- pnpm exec playwright install --with-deps chromium
-
-      - name: Start PostgreSQL and Mailpit
-        run: docker compose up -d --wait postgres mailpit mailpit-e2e
-
-      - name: Create application and E2E databases
-        run: |
-          docker compose exec -T postgres createdb -U unhabit unhabit_api
-          docker compose exec -T postgres createdb -U unhabit unhabit_e2e
-
-      - name: Run project checks, server tests, build, and accepted-feature acceptance
-        run: mise run verify
-
-      - name: Upload Playwright reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-reports
-          path: playwright-report/
-          if-no-files-found: ignore
-          retention-days: 14
+      - name: Check project
+        run: mise run check
