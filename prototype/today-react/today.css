@@ -1,0 +1,422 @@
+.habit-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.habit {
+  position: relative;
+  display: grid;
+  grid-template-areas:
+    "copy copy copy progress"
+    "open episode . remove";
+  grid-template-columns: max-content max-content minmax(0, 1fr) 154px;
+  align-items: start;
+  gap: 10px 15px;
+  padding: 19px 21px 13px;
+  border-color: var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: 0 2px 6px rgb(26 63 48 / 3%);
+}
+
+.habit:hover {
+  border-color: #b6cebd;
+}
+
+.habit-copy {
+  grid-area: copy;
+  min-width: 0;
+}
+
+.habit-name {
+  margin: 0 0 3px;
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 680;
+  line-height: 1.28;
+  letter-spacing: -0.028em;
+  overflow-wrap: anywhere;
+}
+
+.preview {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--secondary);
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.habit-progress {
+  display: grid;
+  grid-area: progress;
+  justify-items: end;
+  align-self: center;
+  gap: 3px;
+  padding-left: 17px;
+  border-left: 1px solid var(--line);
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: right;
+}
+
+.progress-value {
+  color: var(--green);
+  font-size: 21px;
+  font-weight: 670;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+
+.progress-next {
+  max-width: 110px;
+}
+
+.habit-actions {
+  display: contents;
+}
+
+.open-plan {
+  /* Expand this single button across the card, with the separate delete button above it. */
+  position: static;
+  grid-area: open;
+  justify-self: start;
+  min-height: 40px;
+  padding-inline: 12px;
+  background: var(--sage);
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.open-plan::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+
+.open-plan:active {
+  transform: none;
+}
+
+.open-plan:hover {
+  background: #d3e6d8;
+  color: #184a3c;
+}
+
+.plan-action-label {
+  overflow: visible;
+}
+
+.open-plan .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.mark,
+.marked,
+.episode-panel {
+  position: relative;
+  z-index: 2;
+}
+
+.mark,
+.marked {
+  grid-area: episode;
+  align-self: center;
+}
+
+.mark {
+  min-height: 40px;
+  padding-inline: 12px;
+  border-color: #b2beb4;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.mark:hover {
+  border-color: var(--green);
+  background: #eaf3eb;
+  color: var(--green);
+}
+
+.mark .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.marked {
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.episode-panel {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 12px;
+  min-height: 48px;
+  padding: 5px 10px 5px 13px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pending-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pending-actions button {
+  min-height: 44px;
+  padding-inline: 7px;
+  color: var(--paper);
+  font-size: 13px;
+}
+
+.pending-actions button:hover {
+  background: #385244;
+  color: var(--paper);
+}
+
+.remove {
+  position: relative;
+  z-index: 2;
+  grid-area: remove;
+  justify-self: end;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--secondary);
+}
+
+.remove:hover {
+  background: #faeae4;
+  color: var(--red);
+}
+
+.empty,
+.account {
+  padding: 19px 21px;
+  border-color: var(--line);
+  border-radius: 18px;
+}
+
+.empty h2,
+.account h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 680;
+}
+
+.account p {
+  margin: 6px 0 0;
+  color: var(--secondary);
+}
+
+.account-actions {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  margin-block: 15px;
+}
+
+.account-actions .row {
+  min-height: 44px;
+}
+
+.account-note {
+  font-size: 14px;
+}
+
+#notice {
+  width: fit-content;
+  margin: 14px 0 0 auto;
+  padding: 8px 13px;
+  border: 1px solid #d5e6db;
+  border-radius: 10px;
+  background: #eaf5ee;
+  color: var(--green);
+  font-size: 14px;
+}
+
+#notice:empty {
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+
+.plan-dialog-header {
+  padding: 24px 25px 14px;
+}
+
+.plan-dialog-title {
+  color: var(--ink);
+  font-size: clamp(23px, 6vw, 29px);
+  font-weight: 710;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+.plan-dialog-body {
+  padding: 4px 25px 26px;
+}
+
+.plan-section {
+  padding: 16px 17px;
+  border: 1px solid #dfece4;
+  border-radius: 13px;
+  background: #eff7f0;
+}
+
+.plan-section h3,
+.definition h3 {
+  margin: 0 0 7px;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.plan-section p,
+.definition p,
+.remove-copy {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.57;
+  overflow-wrap: anywhere;
+}
+
+.definition {
+  margin-top: 18px;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.dialog-actions button {
+  min-height: 42px;
+}
+
+.plan-done {
+  background: var(--green);
+}
+
+.plan-done:hover {
+  background: #174533;
+}
+
+.destructive {
+  background: var(--red);
+}
+
+.destructive:hover {
+  background: #7d3327;
+}
+
+@media (max-width: 560px) {
+  .header-inner {
+    min-height: 63px;
+    padding: 0 17px 0 19px;
+  }
+
+  .main-content {
+    padding: 36px 16px 32px;
+  }
+
+  .intro {
+    margin: 0 3px 24px;
+  }
+
+  .intro p {
+    margin-top: 9px;
+    font-size: 15px;
+  }
+
+  .habit-list {
+    gap: 11px;
+  }
+
+  .habit {
+    grid-template-areas:
+      "copy copy copy copy"
+      "progress progress progress progress"
+      "open episode . remove";
+    grid-template-columns: max-content max-content minmax(0, 1fr) 44px;
+    gap: 9px;
+    padding: 14px 14px 10px;
+    border-radius: 15px;
+  }
+
+  .habit-name {
+    font-size: 19px;
+  }
+
+  .preview {
+    font-size: 14px;
+  }
+
+  .habit-progress {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding-left: 0;
+    border: 0;
+    font-size: 12px;
+    text-align: left;
+  }
+
+  .progress-next {
+    max-width: none;
+  }
+
+  .progress-value {
+    font-size: 16px;
+  }
+
+  .open-plan,
+  .mark {
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+
+  .plan-dialog-header {
+    padding: 20px 17px 12px;
+  }
+
+  .plan-dialog-body {
+    padding: 2px 17px 21px;
+  }
+}
+
+@media (max-width: 350px) {
+  .habit {
+    column-gap: 6px;
+  }
+
+  .open-plan .mantine-Button-section,
+  .mark .mantine-Button-section {
+    display: none;
+  }
+}

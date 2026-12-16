@@ -1,0 +1,132 @@
+:root {
+  color-scheme: light;
+  --ink: #172f2a;
+  --secondary: #4a6058;
+  --green: #245c46;
+  --sage: #e3eee4;
+  --line: #e0e9e3;
+  --paper: #fff;
+  --red: #993e30;
+}
+
+body {
+  min-width: 280px;
+  min-height: 100vh;
+  margin: 0;
+  background: linear-gradient(155deg, #f8faf5 0%, #eff6f2 65%, #f7f9f4 100%);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.icon,
+.brand-mark {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+}
+
+.site-header {
+  border-bottom: 1px solid #e3ebe5;
+  background: rgb(255 255 255 / 62%);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 900px;
+  min-height: 76px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.055em;
+}
+
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  color: var(--green);
+}
+
+.header-action {
+  min-height: 44px;
+  padding-inline: 10px;
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+.header-action:hover {
+  background: var(--sage);
+  color: var(--green);
+}
+
+.header-action .icon--arrow {
+  transform: rotate(180deg);
+}
+
+.main-content {
+  max-width: 810px;
+  margin: 0 auto;
+  padding: 66px 26px 56px;
+}
+
+.intro {
+  margin-bottom: 33px;
+}
+
+.intro-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 18px;
+}
+
+.intro h1 {
+  margin: 0;
+  font-size: clamp(43px, 8vw, 64px);
+  font-weight: 720;
+  line-height: 1.06;
+  letter-spacing: -0.064em;
+}
+
+.date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--secondary);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.date .icon {
+  width: 16px;
+  height: 16px;
+  color: #a45c17;
+}
+
+.date time::first-letter {
+  text-transform: uppercase;
+}
+
+.intro p {
+  margin: 14px 0 0;
+  color: var(--secondary);
+  font-size: 16px;
+  line-height: 1.55;
+}

@@ -1,0 +1,2 @@
+# Архив утверждённого HTML сохраняется побайтно, включая пробелы в коде сборки.
+unhabit-today.html -text whitespace=-blank-at-eol,-blank-at-eof
