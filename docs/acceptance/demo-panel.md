@@ -6,7 +6,7 @@
 
 ### [DEMO-01] Режим разработки
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-01-режим-разработки) · В dev панель по умолчанию открывается до и после входа.
+[OpenSpec](../../openspec/changes/email-sign-in/specs/demo-panel/spec.md#scenario-demo-01-режим-разработки) · В dev панель по умолчанию открывается до и после входа.
 
 - **Дано** — запущен dev без изменения флага
 - **Действие** — открыть «Демо» на входе и закрыть клавишей Esc
@@ -18,7 +18,7 @@
 
 ### [DEMO-02] Флаг отключён
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-02-флаг-отключён) · Отключение в dev убирает панель и команды, сохраняя обычный путь.
+[OpenSpec](../../openspec/changes/create-view-plans/specs/demo-panel/spec.md#scenario-demo-02-флаг-отключён) · Отключение в dev убирает панель и команды, сохраняя обычный путь.
 
 - **Дано** — dev с отключённой панелью
 - **Действие** — открыть приложение и проверить команды панели
@@ -31,7 +31,7 @@
 
 ### [DEMO-03] Рабочая сборка
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-03-рабочая-сборка) · Рабочий режим исключает панель даже при принудительном включении флага.
+[OpenSpec](../../openspec/changes/create-view-plans/specs/demo-panel/spec.md#scenario-demo-03-рабочая-сборка) · Рабочий режим исключает панель даже при принудительном включении флага.
 
 - **Дано** — prod собран при попытке включить флаг
 - **Действие** — проверить вход, «Сегодня», состав сборки и доступные команды сервера
@@ -45,7 +45,7 @@
 
 ### [DEMO-04] Изоляция
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-04-изоляция) · Изменения примера ограничены тестовыми аккаунтами.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/demo-panel/spec.md#scenario-demo-04-изоляция) · Изменения примера ограничены тестовыми аккаунтами.
 
 - **Дано** — у обычного аккаунта есть план «Чай»
 - **Действие** — на тестовом аккаунте изменить время, загрузить пример и подтвердить сброс
@@ -60,7 +60,7 @@
 
 ### [DEMO-05] Новый пользователь
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-05-новый-пользователь) · Новый адрес свободен, прошлый тестовый аккаунт остаётся.
+[OpenSpec](../../openspec/changes/edit-plan/specs/demo-panel/spec.md#scenario-demo-05-новый-пользователь) · Новый адрес свободен, прошлый тестовый аккаунт остаётся.
 
 - **Дано** — есть сохранённый тестовый аккаунт
 - **Действие** — выбрать «Новый пользователь» и завершить вход по предложенному свободному адресу
@@ -72,7 +72,7 @@
 
 ### [DEMO-06] Одна привычка
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-06-одна-привычка) · Выбор истории заменяет пример целиком.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/demo-panel/spec.md#scenario-demo-06-одна-привычка) · Выбор истории заменяет пример целиком.
 
 - **Дано** — панель открыта
 - **Действие** — последовательно загружать примеры первого, 9-го, 10-го, 31-го, 32-го и 38-го дня без флажка трёх привычек
@@ -84,7 +84,7 @@
 
 ### [DEMO-07] Три привычки
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-07-три-привычки) · Три примера имеют собственные планы и результаты.
+[OpenSpec](../../openspec/changes/edit-plan/specs/demo-panel/spec.md#scenario-demo-07-три-привычки) · Три примера имеют собственные планы и результаты.
 
 - **Дано** — выбран девятый день
 - **Действие** — включить три привычки и загрузить пример
@@ -96,7 +96,7 @@
 
 ### [DEMO-08] Управление часами
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-08-управление-часами) · Пауза отделяет ход демонстрационных часов от реального времени.
+[OpenSpec](../../openspec/changes/record-cancel-episodes/specs/demo-panel/spec.md#scenario-demo-08-управление-часами) · Пауза отделяет ход демонстрационных часов от реального времени.
 
 - **Дано** — поставить время на паузу вдали от полуночи и начать отметку
 - **Действие** — выждать 11 реальных секунд, нажать «+10 секунд», затем «+1 секунда»
@@ -108,7 +108,7 @@
 
 ### [DEMO-09] Полный срок
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-09-полный-срок) · В основном режиме сохраняется весь срок отмены.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/demo-panel/spec.md#scenario-demo-09-полный-срок) · В основном режиме сохраняется весь срок отмены.
 
 - **Дано** — загружен девятый день, разрешена отмена через полночь
 - **Действие** — остановить в 23:59:57, отметить эпизод и прибавить 4 секунды
@@ -120,7 +120,7 @@
 
 ### [DEMO-10] Укороченный срок
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-10-укороченный-срок) · Сравнительный режим запускает запись при смене дня.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/demo-panel/spec.md#scenario-demo-10-укороченный-срок) · Сравнительный режим запускает запись при смене дня.
 
 - **Дано** — загружен девятый день, отмена через полночь отключена
 - **Действие** — остановить в 23:59:57, отметить эпизод и прибавить 4 секунды
@@ -133,7 +133,7 @@
 
 ### [DEMO-11] Возобновление и следующий день
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-11-возобновление-и-следующий-день) · Команда меняет календарный день, продолжение возвращает ход часов.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/demo-panel/spec.md#scenario-demo-11-возобновление-и-следующий-день) · Команда меняет календарный день, продолжение возвращает ход часов.
 
 - **Дано** — пример 31-го дня на паузе
 - **Действие** — перейти на следующий день и продолжить ход часов
@@ -145,7 +145,7 @@
 
 ### [DEMO-12] Сброс
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-12-сброс) · Только подтверждение сбрасывает данные и паузу.
+[OpenSpec](../../openspec/changes/progress-local-date/specs/demo-panel/spec.md#scenario-demo-12-сброс) · Только подтверждение сбрасывает данные и паузу.
 
 - **Дано** — пример загружен, часы на паузе
 - **Действие** — сначала отказаться от сброса, затем подтвердить
@@ -159,7 +159,7 @@
 
 ### [DEMO-13] Валидация до ошибки
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-13-валидация-до-ошибки) · Ошибка создания расходуется только валидной попыткой.
+[OpenSpec](../../openspec/changes/create-view-plans/specs/demo-panel/spec.md#scenario-demo-13-валидация-до-ошибки) · Ошибка создания расходуется только валидной попыткой.
 
 - **Дано** — выбрана ошибка создания
 - **Действие** — отправить пустую форму, затем корректную дважды
@@ -171,7 +171,7 @@
 
 ### [DEMO-14] Целевая операция
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-14-целевая-операция) · Ошибка правки не затрагивает запись эпизода.
+[OpenSpec](../../openspec/changes/edit-plan/specs/demo-panel/spec.md#scenario-demo-14-целевая-операция) · Ошибка правки не затрагивает запись эпизода.
 
 - **Дано** — загружены три привычки и выбрана ошибка редактирования
 - **Действие** — записать эпизод, затем дважды сохранить новый план
@@ -183,7 +183,7 @@
 
 ### [DEMO-15] Отказ отправки кода
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-15-отказ-отправки-кода) · Отказ отправки расходуется один раз без ожидания.
+[OpenSpec](../../openspec/changes/email-sign-in/specs/demo-panel/spec.md#scenario-demo-15-отказ-отправки-кода) · Отказ отправки расходуется один раз без ожидания.
 
 - **Дано** — выбрана ошибка отправки кода, адрес новый
 - **Действие** — запросить код и повторить запрос для того же адреса
@@ -195,7 +195,7 @@
 
 ### [DEMO-16] Отказ обновления списка
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-16-отказ-обновления-списка) · Однократный сбой чтения оставляет прежние планы.
+[OpenSpec](../../openspec/changes/create-view-plans/specs/demo-panel/spec.md#scenario-demo-16-отказ-обновления-списка) · Однократный сбой чтения оставляет прежние планы.
 
 - **Дано** — список виден, выбрана ошибка загрузки
 - **Действие** — обновить список через панель и нажать «Повторить»
@@ -207,7 +207,7 @@
 
 ### [DEMO-17] Отказ записи эпизода
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-17-отказ-записи-эпизода) · Отказ не занимает дату, следующая отправка успешна.
+[OpenSpec](../../openspec/changes/record-cancel-episodes/specs/demo-panel/spec.md#scenario-demo-17-отказ-записи-эпизода) · Отказ не занимает дату, следующая отправка успешна.
 
 - **Дано** — сегодня эпизодов нет, выбрана ошибка записи эпизода
 - **Действие** — нажать «Оступился» и «Записать сейчас», затем повторить оба действия
@@ -219,7 +219,7 @@
 
 ### [DEMO-18] Отказ удаления привычки
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-18-отказ-удаления-привычки) · Первое подтверждение отклонено, второе удаляет.
+[OpenSpec](../../openspec/changes/remove-habit/specs/demo-panel/spec.md#scenario-demo-18-отказ-удаления-привычки) · Первое подтверждение отклонено, второе удаляет.
 
 - **Дано** — одна привычка, выбрана ошибка удаления привычки
 - **Действие** — подтвердить удаление, после ошибки повторно открыть диалог и подтвердить
@@ -231,7 +231,7 @@
 
 ### [DEMO-19] Отказ выхода
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-19-отказ-выхода) · Однократный отказ сохраняет сессию до ручного выхода.
+[OpenSpec](../../openspec/changes/manage-sessions-delete-account/specs/demo-panel/spec.md#scenario-demo-19-отказ-выхода) · Однократный отказ сохраняет сессию до ручного выхода.
 
 - **Дано** — открыты настройки, выбрана ошибка выхода
 - **Действие** — нажать «Выйти из аккаунта» и повторить после отказа
@@ -243,7 +243,7 @@
 
 ### [DEMO-20] Отказ удаления аккаунта
 
-[OpenSpec](../../openspec/changes/demo-behavior/specs/demo-panel/spec.md#scenario-demo-20-отказ-удаления-аккаунта) · Вторая попытка с новым согласием удаляет тестовый аккаунт.
+[OpenSpec](../../openspec/changes/manage-sessions-delete-account/specs/demo-panel/spec.md#scenario-demo-20-отказ-удаления-аккаунта) · Вторая попытка с новым согласием удаляет тестовый аккаунт.
 
 - **Дано** — открыт тестовый аккаунт, выбрана ошибка его удаления
 - **Действие** — подтвердить удаление и повторить с новым подтверждением

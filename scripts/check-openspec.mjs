@@ -1,6 +1,21 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
-const specs = 'openspec/changes/demo-behavior/specs';
+function directories(path) {
+  return readdirSync(path, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+}
+
+const changes = 'openspec/changes';
+const specRoots = [
+  'openspec/specs',
+  ...directories(changes)
+    .filter((change) => change !== 'archive')
+    .map((change) => `${changes}/${change}/specs`),
+];
+const specFiles = specRoots.filter(existsSync).flatMap((root) =>
+  directories(root).map((capability) => ({ capability, file: `${root}/${capability}/spec.md` })),
+);
 const requiredSteps = ['GIVEN', 'WHEN', 'THEN'];
 const decisions = new Set(Array.from({ length: 45 }, (_, index) =>
   `Р-${String(index + 1).padStart(2, '0')}`,
@@ -20,10 +35,7 @@ for (const area of ['access', 'habits', 'episodes', 'progress', 'demo-panel']) {
 }
 const errors = [];
 
-for (const capability of readdirSync(specs, { withFileTypes: true })) {
-  if (!capability.isDirectory()) continue;
-
-  const file = `${specs}/${capability.name}/spec.md`;
+for (const { capability, file } of specFiles) {
   const lines = readFileSync(file, 'utf8')
     .replace(/<!--[^]*?-->/g, (comment) => comment.replace(/[^\r\n]/g, ''))
     .split(/\r?\n/);
@@ -52,7 +64,7 @@ for (const capability of readdirSync(specs, { withFileTypes: true })) {
       const declaration = heading[1] === '####' && /^Scenario:\s*(.*)$/i.exec(heading[2]);
       if (declaration) {
         const id = /^\[([^\s\[\]]+)\]/.exec(declaration[1])?.[1];
-        scenario = { id, key: capability.name + '/' + declaration[1], original: [], location: `${file}:${index + 1}`, steps: new Set() };
+        scenario = { id, key: capability + '/' + declaration[1], original: [], location: `${file}:${index + 1}`, steps: new Set() };
         scenarios.push(scenario);
       }
       continue;
@@ -92,8 +104,8 @@ for (const { id, location, steps, key, original } of scenarios) {
   }
 }
 
-for (const key of cards.keys()) errors.push('Лишняя карточка ' + key);
-if (decisions.size) errors.push(`${specs}: В требованиях нет ссылок на решения ${[...decisions].join(', ')}`);
+for (const key of cards.keys()) errors.push('В OpenSpec отсутствует сценарий из реестра ' + key);
+if (decisions.size) errors.push(`В требованиях OpenSpec нет ссылок на решения ${[...decisions].join(', ')}`);
 
 if (errors.length) {
   console.error(errors.join('\n'));

@@ -10,7 +10,7 @@ run = ["node scripts/acceptance/boundaries.mts", "pnpm exec depcruise --config .
 [tasks.check]
 description = "Проверить спецификацию, документацию, прототип и эталон приёмки"
 run = [
-  "pnpm exec openspec validate demo-behavior --strict",
+  "pnpm exec openspec validate --all --strict",
   "node scripts/check-openspec.mjs",
   "rumdl check --no-cache --deny-config-warnings .",
   "node --check prototype/app.js",
