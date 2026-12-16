@@ -1,0 +1,29 @@
+name: Pull request checks
+
+on:
+  pull_request:
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Check project
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MISE_YES: "1"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install mise
+        uses: jdx/mise-action@v2
+
+      - name: Install pnpm dependencies
+        run: mise exec -- pnpm install --frozen-lockfile
+
+      - name: Check project
+        run: mise run check

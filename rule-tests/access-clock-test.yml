@@ -1,0 +1,9 @@
+id: access-clock
+valid:
+  - issued = clock()
+  - expires = issued + timedelta(minutes=10)
+invalid:
+  - issued = datetime.now(UTC)
+  - datetime.datetime.utcnow()
+  - time.time()
+  - from time import time

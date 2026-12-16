@@ -5,3 +5,8 @@
 /.dependency-cruiser.cjs text eol=lf
 /.oxlintrc.json text eol=lf
 /tsconfig.json text eol=lf
+/apps/web/** text eol=lf
+/apps/api/** text eol=lf
+/pnpm-lock.yaml text eol=lf
+/packages/contracts/** text eol=lf
+/scripts/*.mjs text eol=lf

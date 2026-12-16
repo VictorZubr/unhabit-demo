@@ -1,15 +1,17 @@
 {
   "name": "unhabit-demo",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Unhabit Demo",
   "scripts": {
-    "test": "node scripts/acceptance/run.mts product run",
+    "test": "mise run test",
+    "build": "mise run build",
+    "dev": "mise run dev",
     "acceptance": "node scripts/acceptance/run.mts",
     "check:lists": "node scripts/acceptance/run.mts product list && node scripts/acceptance/run.mts panel list && node scripts/acceptance/run.mts prototype list"
   },
   "private": true,
   "devDependencies": {
+    "@ast-grep/cli": "0.51.4",
     "@fission-ai/openspec": "2.4.1",
     "@playwright/test": "1.66.0",
     "@types/node": "24.19.5",

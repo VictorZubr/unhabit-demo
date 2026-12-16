@@ -1,0 +1,69 @@
+[project]
+name = "unhabit"
+version = "0.1.0"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+  "alembic",
+  "email-validator",
+  "fastapi",
+  "psycopg[binary]",
+  "pydantic",
+  "pydantic-settings",
+  "sqlalchemy",
+  "tzdata",
+  "uvicorn",
+]
+
+[dependency-groups]
+dev = ["complexipy", "httpx", "import-linter", "mypy", "pytest", "ruff"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "C90", "S"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
+
+[tool.complexipy]
+max-complexity-allowed = 10
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.importlinter]
+root_package = "unhabit"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Infrastructure stays below access, demo and composition"
+type = "forbidden"
+source_modules = ["unhabit.infrastructure"]
+forbidden_modules = ["unhabit.access", "unhabit.demo", "unhabit.bootstrap", "unhabit.main"]
+
+[[tool.importlinter.contracts]]
+name = "Access does not depend on demo or composition"
+type = "forbidden"
+source_modules = ["unhabit.access"]
+forbidden_modules = ["unhabit.demo", "unhabit.bootstrap", "unhabit.main"]
+
+[[tool.importlinter.contracts]]
+name = "Demo does not depend on composition"
+type = "forbidden"
+source_modules = ["unhabit.demo"]
+forbidden_modules = ["unhabit.bootstrap", "unhabit.main"]
+
+[[tool.importlinter.contracts]]
+name = "Access rules stay independent of framework and infrastructure"
+type = "forbidden"
+source_modules = ["unhabit.access.rules"]
+forbidden_modules = ["unhabit.infrastructure", "fastapi", "sqlalchemy", "pydantic"]

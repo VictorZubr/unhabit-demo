@@ -1,0 +1,18 @@
+id: access-clock
+language: Python
+severity: error
+message: Получите время через зависимость часов
+files:
+  - apps/api/src/unhabit/access/**/*.py
+rule:
+  any:
+    - pattern: datetime.now($$$)
+    - pattern: datetime.utcnow()
+    - pattern: datetime.datetime.now($$$)
+    - pattern: datetime.datetime.utcnow()
+    - pattern: date.today()
+    - pattern: datetime.date.today()
+    - pattern: time.time()
+    - pattern: time.time_ns()
+    - pattern: from time import time
+    - pattern: from time import time_ns

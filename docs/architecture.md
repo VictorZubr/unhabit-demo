@@ -1,6 +1,6 @@
 # Unhabit · Архитектура и контроль зависимостей
 
-**Архитектура принята на [этапе 2.1](./roadmap.md#21-согласовать-архитектуру-приложения).** Документ описывает будущую реализацию на React и FastAPI. В [текущей версии](./status.md) есть прототип, сценарии OpenSpec и эталон приёмки. Команда `mise run arch` проверяет импорты эталона. Контракты приложений подключаются по мере их реализации.
+**Архитектура принята на [этапе 2.1](./roadmap.md#21-согласовать-архитектуру-приложения).** В [текущей версии](./status.md) реализован вход по почте на React и FastAPI. Команда `mise run arch` проверяет независимость эталона, графы TypeScript и Python и использование часов в модуле входа.
 
 [Концепция](./concept.md) и [решения владельца](./demo-decisions.md) задают поведение продукта. [Технический план](./tech-stack.md) описывает стек и запуск. Здесь определены границы модулей, ответственность за каждое правило и способы обнаружить нарушение этих границ.
 
@@ -39,7 +39,7 @@ apps/
       application/        Сценарии с участием нескольких модулей
       infrastructure/     БД, ORM-модели, почта, системные часы и настройки
       demo/               Команды панели для разработки
-    alembic/              Миграции общей базы
+    migrations/           Миграции общей базы
     tests/                Серверные проверки pytest
 packages/contracts/       Схема OpenAPI и сгенерированные типы
 e2e/                      Независимая приёмка Playwright
@@ -50,7 +50,7 @@ prototype/                Локальный прототип с отдельн�
 
 | Область и примеры ID | React | Python |
 |---|---|---|
-| Вход и аккаунт · [AUTH-01](../openspec/changes/email-sign-in/specs/access/spec.md#scenario-auth-01-ошибка-в-адресе), [SESSION-01](../openspec/changes/create-view-plans/specs/access/spec.md#scenario-session-01-возврат-после-перерыва), [ACCOUNT-02](../openspec/changes/manage-sessions-delete-account/specs/access/spec.md#scenario-account-02-удаление-и-регистрация-заново) | `access`, `account` | `access`, удаление аккаунта в `application` |
+| Вход и аккаунт · [AUTH-01](../openspec/specs/access/spec.md#scenario-auth-01-ошибка-в-адресе), [SESSION-01](../openspec/changes/create-view-plans/specs/access/spec.md#scenario-session-01-возврат-после-перерыва), [ACCOUNT-02](../openspec/changes/manage-sessions-delete-account/specs/access/spec.md#scenario-account-02-удаление-и-регистрация-заново) | `access`, `account` | `access`, удаление аккаунта в `application` |
 | Привычки и планы · [PLAN-01](../openspec/changes/create-view-plans/specs/habits/spec.md#scenario-plan-01-возврат-к-короткому-плану) | `habits`, экран «Сегодня» | `habits`, сборка списка в `application` |
 | Отметки · [EPISODE-15](../openspec/changes/progress-local-date/specs/episodes/spec.md#scenario-episode-15-успех-за-вчера) | `episodes` | `episodes`, `progress` |
 | Прогресс и поездки · [DAY-01](../openspec/changes/progress-local-date/specs/progress/spec.md#scenario-day-01-первый-день-с-эпизодом), [ZONE-01](../openspec/changes/progress-local-date/specs/progress/spec.md#scenario-zone-01-поездка-вперёд) | `habits` показывает результат, `shared/time` определяет пояс | `progress` вычисляет даты и результат |
