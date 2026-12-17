@@ -1,3 +1,4 @@
+import { isAbsolute, relative } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 
@@ -7,7 +8,31 @@ export default defineConfig(({ mode }) => {
   const proxy = { "/api": { target } };
 
   return {
-    plugins: [react()],
+    plugins: [
+      react(),
+      {
+        name: "unhabit-build-modules",
+        apply: "build",
+        generateBundle(_options, bundle) {
+          const modules = Object.fromEntries(
+            Object.values(bundle).map((output) => [
+              output.fileName,
+              output.type === "chunk"
+                ? Object.keys(output.modules)
+                    .map((id) => (isAbsolute(id) ? relative(process.cwd(), id) : id))
+                    .map((id) => id.replaceAll("\\", "/"))
+                    .sort()
+                : [],
+            ]),
+          );
+          this.emitFile({
+            type: "asset",
+            fileName: "build-modules.json",
+            source: JSON.stringify(modules, null, 2),
+          });
+        },
+      },
+    ],
     server: { proxy },
     preview: { proxy },
     build: {

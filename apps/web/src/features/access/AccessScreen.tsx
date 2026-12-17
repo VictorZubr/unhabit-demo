@@ -43,8 +43,16 @@ function submit(action: Action, token: string, email: string, code: string) {
   return api.POST("/api/access/request", { headers, body: { email } });
 }
 
-export function AccessScreen({ token, onSignIn }: { token: string; onSignIn: () => void }) {
-  const [email, setEmail] = useState("");
+export function AccessScreen({
+  token,
+  initialEmail,
+  onSignIn,
+}: {
+  token: string;
+  initialEmail: string;
+  onSignIn: () => void;
+}) {
+  const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"initial" | "code" | "edit">("initial");
   const codeStep = step === "code";

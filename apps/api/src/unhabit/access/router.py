@@ -15,6 +15,10 @@ def access_router(http: AccessHttp) -> APIRouter:
     def current_session(request: Request, response: Response) -> SessionResult:
         return http.read_session(request, response)
 
+    @router.post("/session/logout", status_code=204, dependencies=[actor_required])
+    def logout(request: Request, response: Response) -> None:
+        http.logout(request, response)
+
     @router.post("/access/request")
     def request_code(
         body: EmailInput, actor: Annotated[Actor, actor_required]

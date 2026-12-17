@@ -1,7 +1,7 @@
 import { MantineProvider, createTheme } from "@mantine/core";
 import type { PropsWithChildren } from "react";
 
-import "@mantine/core/styles.css";
+import "@mantine/core/styles.layer.css";
 import "./ui.css";
 
 const theme = createTheme({

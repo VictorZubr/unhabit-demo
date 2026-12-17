@@ -43,3 +43,11 @@ h1.mantine-Title-root {
 .access-recipient {
   overflow-wrap: anywhere;
 }
+
+.shell main[data-screen] {
+  padding-top: clamp(12px, 4vw, 36px);
+}
+
+.shell .mantine-Button-root {
+  min-height: 44px;
+}

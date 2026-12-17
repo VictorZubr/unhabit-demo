@@ -1,30 +1,84 @@
-import { Button, Modal, NativeSelect, Stack, Text } from "@mantine/core";
+import { Button, Checkbox, Modal, NativeSelect, Stack, Text, Title } from "@mantine/core";
 import { useState } from "react";
+import type { DemoPanelProps } from "../app/App";
 import { api, csrfHeaders } from "../shared/api/client";
+import { deviceTimezone } from "../shared/time/deviceTimezone";
 
-export function DemoPanel() {
+const failures = {
+  send: {
+    path: "/api/demo/reject-send",
+    label: "Отправка кода",
+    notice: "Следующая отправка кода будет отклонена.",
+  },
+  list: {
+    path: "/api/demo/reject-list",
+    label: "Загрузка привычек",
+    notice: "Следующая загрузка привычек будет отклонена.",
+  },
+  create: {
+    path: "/api/demo/reject-create",
+    label: "Создание привычки",
+    notice: "Следующее создание привычки будет отклонено.",
+  },
+} as const;
+
+type Failure = keyof typeof failures;
+
+export function DemoPanel({ csrf, authenticated, onSessionChanged, onRefresh }: DemoPanelProps) {
   const [opened, setOpened] = useState(false);
-  const [armed, setArmed] = useState(false);
+  const [armed, setArmed] = useState<Failure>();
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
+  const [three, setThree] = useState(false);
+  const headers = csrfHeaders(csrf);
 
-  async function rejectSend() {
+  async function run(command: () => Promise<void>, fallback: string) {
     setPending(true);
     setNotice("");
     try {
-      const { data } = await api.GET("/api/session");
-      if (!data) throw new Error("Сессия недоступна");
-      const { response } = await api.POST("/api/demo/reject-send", {
-        headers: csrfHeaders(data.csrf),
-      });
-      if (!response.ok) throw new Error("Команда отклонена");
-      setArmed(true);
-      setNotice("Следующая отправка кода будет отклонена.");
+      await command();
     } catch {
-      setNotice("Не удалось назначить отказ.");
+      setNotice(fallback);
     } finally {
       setPending(false);
     }
+  }
+
+  function reject(value: string) {
+    if (value !== "send" && value !== "create" && value !== "list") return;
+    const failure = failures[value];
+    void run(async () => {
+      const { response } = await api.POST(failure.path, { headers });
+      if (!response.ok) throw new Error("Команда отклонена");
+      setArmed(value);
+      setNotice(failure.notice);
+    }, "Не удалось назначить отказ.");
+  }
+
+  function loadExample() {
+    void run(async () => {
+      const { response } = await api.POST("/api/demo/scenario", {
+        headers,
+        body: { scenario: three ? "three" : "one", timezone: deviceTimezone() },
+      });
+      if (!response.ok) throw new Error("Команда отклонена");
+      setOpened(false);
+      onSessionChanged();
+    }, "Не удалось загрузить пример.");
+  }
+
+  function newUser() {
+    void run(async () => {
+      const { data } = await api.POST("/api/demo/new-user", { headers });
+      if (!data) throw new Error("Команда отклонена");
+      setOpened(false);
+      onSessionChanged(data.email);
+    }, "Не удалось подготовить нового пользователя.");
+  }
+
+  function refresh() {
+    setOpened(false);
+    onRefresh();
   }
 
   function close() {
@@ -32,9 +86,14 @@ export function DemoPanel() {
   }
 
   function open() {
-    setArmed(false);
+    setArmed(undefined);
     setNotice("");
     setOpened(true);
+    if (!authenticated) return;
+    void run(async () => {
+      const { data } = await api.GET("/api/demo/habit-failure");
+      setArmed(data?.operation ?? undefined);
+    }, "Не удалось проверить отказ.");
   }
 
   return (
@@ -51,18 +110,45 @@ export function DemoPanel() {
         transitionProps={{ duration: 0 }}
       >
         <Stack>
+          <Button variant="light" disabled={pending} onClick={newUser}>
+            Новый пользователь
+          </Button>
           <NativeSelect
             label="Ошибка следующей операции"
-            value={armed ? "send" : ""}
-            disabled={armed || pending}
-            onChange={(event) => {
-              if (event.currentTarget.value === "send") void rejectSend();
-            }}
+            value={armed ?? ""}
+            disabled={Boolean(armed) || pending}
+            onChange={(event) => reject(event.currentTarget.value)}
             data={[
-              { value: "", label: "Выбрать операцию" },
-              { value: "send", label: "Отправка кода" },
+              { value: "", label: "Без ошибки" },
+              { value: "send", label: failures.send.label },
+              { value: "list", label: failures.list.label, disabled: !authenticated },
+              { value: "create", label: failures.create.label, disabled: !authenticated },
             ]}
           />
+          {authenticated && (
+            <Button variant="light" disabled={pending} onClick={refresh}>
+              Обновить список
+            </Button>
+          )}
+          <Stack gap="sm">
+            <Title order={3} size="h5">
+              Без ленты в постели
+            </Title>
+            <NativeSelect
+              label="История примера"
+              data={[{ value: "9", label: "День 9 · 8 дней без отметок" }]}
+              disabled={pending}
+            />
+            <Checkbox
+              checked={three}
+              label="Показать сразу три привычки"
+              disabled={pending}
+              onChange={(event) => setThree(event.currentTarget.checked)}
+            />
+            <Button disabled={pending} onClick={loadExample}>
+              Загрузить пример
+            </Button>
+          </Stack>
           {notice && (
             <Text role="status" size="sm">
               {notice}

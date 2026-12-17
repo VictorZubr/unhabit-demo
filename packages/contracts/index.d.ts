@@ -17,6 +17,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/session/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Logout */
+        post: operations["logout_api_session_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/access/request": {
         parameters: {
             query?: never;
@@ -68,6 +85,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Today */
+        get: operations["today_api_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/habits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Habit */
+        post: operations["create_habit_api_habits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/demo/reject-send": {
         parameters: {
             query?: never;
@@ -79,6 +130,91 @@ export interface paths {
         put?: never;
         /** Reject Send */
         post: operations["reject_send_api_demo_reject_send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/reject-create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Create */
+        post: operations["reject_create_api_demo_reject_create_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/reject-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject List */
+        post: operations["reject_list_api_demo_reject_list_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/habit-failure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Habit Failure */
+        get: operations["habit_failure_api_demo_habit_failure_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/scenario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sample */
+        post: operations["sample_api_demo_scenario_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/new-user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** New User */
+        post: operations["new_user_api_demo_new_user_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -97,6 +233,19 @@ export interface components {
             /** Retryms */
             retryMs: number;
         };
+        /** CreateHabitResult */
+        CreateHabitResult: {
+            /** Habits */
+            habits: components["schemas"]["HabitPlan"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            status: components["schemas"]["CreationStatus"];
+        };
+        /** @enum {string} */
+        CreationStatus: "created" | "limit";
         /** EmailInput */
         EmailInput: {
             /** Email */
@@ -107,18 +256,87 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HabitFailureResult */
+        HabitFailureResult: {
+            operation: components["schemas"]["HabitOperation"] | null;
+        };
+        /** HabitInput */
+        HabitInput: {
+            /**
+             * Operationid
+             * Format: uuid
+             */
+            operationId: string;
+            /** Name */
+            name: string;
+            /** Definition */
+            definition: string;
+            /** Plan */
+            plan: string;
+        };
+        /** @enum {string} */
+        HabitOperation: "create" | "list";
+        /** HabitPlan */
+        HabitPlan: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Definition */
+            definition: string;
+            /** Plan */
+            plan: string;
+            /**
+             * Startdate
+             * Format: date
+             */
+            startDate: string;
+        };
+        /** NewDemoUser */
+        NewDemoUser: {
+            /** Email */
+            email: string;
+        };
+        /** SampleInput */
+        SampleInput: {
+            /**
+             * Scenario
+             * @enum {string}
+             */
+            scenario: "one" | "three";
+            /**
+             * Timezone
+             * @default UTC
+             */
+            timezone: string;
+        };
         /** SessionResult */
         SessionResult: {
             /** Authenticated */
             authenticated: boolean;
             /** Csrf */
             csrf: string;
+            /** Email */
+            email: string | null;
         };
         /**
          * Status
          * @enum {string}
          */
         Status: "sent" | "active" | "verified" | "invalid_email" | "invalid_code" | "wrong" | "expired" | "exhausted" | "used" | "wait" | "delivery_failed" | "limited";
+        /** TodayResult */
+        TodayResult: {
+            /** Habits */
+            habits: components["schemas"]["HabitPlan"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -165,6 +383,24 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SessionResult"];
                 };
+            };
+        };
+    };
+    logout_api_session_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -267,6 +503,72 @@ export interface operations {
             };
         };
     };
+    today_api_today_get: {
+        parameters: {
+            query?: {
+                timezone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_habit_api_habits_post: {
+        parameters: {
+            query?: {
+                timezone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HabitInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateHabitResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reject_send_api_demo_reject_send_post: {
         parameters: {
             query?: never;
@@ -282,6 +584,113 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    reject_create_api_demo_reject_create_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reject_list_api_demo_reject_list_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    habit_failure_api_demo_habit_failure_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitFailureResult"];
+                };
+            };
+        };
+    };
+    sample_api_demo_scenario_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SampleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_user_api_demo_new_user_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewDemoUser"];
+                };
             };
         };
     };

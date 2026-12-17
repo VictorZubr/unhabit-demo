@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from unhabit.access.models import RequestLimit, User, UserSession
@@ -22,6 +22,13 @@ def session_user(db: Session, token: str) -> User | None:
         .join(UserSession)
         .where(UserSession.token_hash == token_hash(token))
     )
+
+
+def delete_session(db: Session, token: str | None) -> None:
+    if token is not None:
+        db.execute(
+            delete(UserSession).where(UserSession.token_hash == token_hash(token))
+        )
 
 
 def rate_limit(db: Session, operation: str, ip: str, now: datetime) -> int:

@@ -23,6 +23,17 @@
         }
       }
     },
+    "/api/session/logout": {
+      "post": {
+        "summary": "Logout",
+        "operationId": "logout_api_session_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
     "/api/access/request": {
       "post": {
         "summary": "Request Code",
@@ -137,6 +148,98 @@
         }
       }
     },
+    "/api/today": {
+      "get": {
+        "summary": "Today",
+        "operationId": "today_api_today_get",
+        "parameters": [
+          {
+            "name": "timezone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "UTC",
+              "title": "Timezone"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/habits": {
+      "post": {
+        "summary": "Create Habit",
+        "operationId": "create_habit_api_habits_post",
+        "parameters": [
+          {
+            "name": "timezone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "UTC",
+              "title": "Timezone"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HabitInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateHabitResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/demo/reject-send": {
       "post": {
         "summary": "Reject Send",
@@ -144,6 +247,95 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/demo/reject-create": {
+      "post": {
+        "summary": "Reject Create",
+        "operationId": "reject_create_api_demo_reject_create_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/demo/reject-list": {
+      "post": {
+        "summary": "Reject List",
+        "operationId": "reject_list_api_demo_reject_list_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/demo/habit-failure": {
+      "get": {
+        "summary": "Habit Failure",
+        "operationId": "habit_failure_api_demo_habit_failure_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitFailureResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demo/scenario": {
+      "post": {
+        "summary": "Sample",
+        "operationId": "sample_api_demo_scenario_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SampleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demo/new-user": {
+      "post": {
+        "summary": "New User",
+        "operationId": "new_user_api_demo_new_user_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewDemoUser"
+                }
+              }
+            }
           }
         }
       }
@@ -173,6 +365,39 @@
         ],
         "title": "AccessResult"
       },
+      "CreateHabitResult": {
+        "properties": {
+          "habits": {
+            "items": {
+              "$ref": "#/components/schemas/HabitPlan"
+            },
+            "type": "array",
+            "title": "Habits"
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CreationStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "habits",
+          "today",
+          "status"
+        ],
+        "title": "CreateHabitResult"
+      },
+      "CreationStatus": {
+        "type": "string",
+        "enum": [
+          "created",
+          "limit"
+        ]
+      },
       "EmailInput": {
         "properties": {
           "email": {
@@ -200,6 +425,138 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HabitFailureResult": {
+        "properties": {
+          "operation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HabitOperation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "operation"
+        ],
+        "title": "HabitFailureResult"
+      },
+      "HabitInput": {
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operationid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "definition": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Definition"
+          },
+          "plan": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Plan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "operationId",
+          "name",
+          "definition",
+          "plan"
+        ],
+        "title": "HabitInput"
+      },
+      "HabitOperation": {
+        "type": "string",
+        "enum": [
+          "create",
+          "list"
+        ]
+      },
+      "HabitPlan": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "definition": {
+            "type": "string",
+            "title": "Definition"
+          },
+          "plan": {
+            "type": "string",
+            "title": "Plan"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Startdate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "definition",
+          "plan",
+          "startDate"
+        ],
+        "title": "HabitPlan"
+      },
+      "NewDemoUser": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "NewDemoUser"
+      },
+      "SampleInput": {
+        "properties": {
+          "scenario": {
+            "type": "string",
+            "enum": [
+              "one",
+              "three"
+            ],
+            "title": "Scenario"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Timezone",
+            "default": "UTC"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenario"
+        ],
+        "title": "SampleInput"
+      },
       "SessionResult": {
         "properties": {
           "authenticated": {
@@ -209,12 +566,24 @@
           "csrf": {
             "type": "string",
             "title": "Csrf"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           }
         },
         "type": "object",
         "required": [
           "authenticated",
-          "csrf"
+          "csrf",
+          "email"
         ],
         "title": "SessionResult"
       },
@@ -235,6 +604,28 @@
           "limited"
         ],
         "title": "Status"
+      },
+      "TodayResult": {
+        "properties": {
+          "habits": {
+            "items": {
+              "$ref": "#/components/schemas/HabitPlan"
+            },
+            "type": "array",
+            "title": "Habits"
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          }
+        },
+        "type": "object",
+        "required": [
+          "habits",
+          "today"
+        ],
+        "title": "TodayResult"
       },
       "ValidationError": {
         "properties": {

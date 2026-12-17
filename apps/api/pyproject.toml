@@ -45,15 +45,26 @@ root_package = "unhabit"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "Infrastructure stays below access, demo and composition"
+name = "Infrastructure stays below domain services, demo and composition"
 type = "forbidden"
 source_modules = ["unhabit.infrastructure"]
-forbidden_modules = ["unhabit.access", "unhabit.demo", "unhabit.bootstrap", "unhabit.main"]
+forbidden_modules = ["unhabit.access", "unhabit.habits", "unhabit.demo", "unhabit.application", "unhabit.bootstrap", "unhabit.main"]
 
 [[tool.importlinter.contracts]]
-name = "Access does not depend on demo or composition"
+name = "Domain services do not depend on demo or composition"
 type = "forbidden"
-source_modules = ["unhabit.access"]
+source_modules = ["unhabit.access", "unhabit.habits"]
+forbidden_modules = ["unhabit.demo", "unhabit.application", "unhabit.bootstrap", "unhabit.main"]
+
+[[tool.importlinter.contracts]]
+name = "Access and habits are independent"
+type = "independence"
+modules = ["unhabit.access", "unhabit.habits"]
+
+[[tool.importlinter.contracts]]
+name = "Application does not depend on demo or bootstrap"
+type = "forbidden"
+source_modules = ["unhabit.application"]
 forbidden_modules = ["unhabit.demo", "unhabit.bootstrap", "unhabit.main"]
 
 [[tool.importlinter.contracts]]
