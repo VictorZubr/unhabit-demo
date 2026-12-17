@@ -3,6 +3,8 @@ from re import fullmatch
 
 from fastapi import HTTPException, Request, Response
 
+from unhabit.access.models import User
+from unhabit.access.queries import delete_session
 from unhabit.access.schemas import SessionResult
 from unhabit.access.security import keyed_hash, random_token
 from unhabit.access.service import Access, Actor
@@ -41,6 +43,19 @@ class AccessHttp:
     def csrf(self, browser: str) -> str:
         return keyed_hash(self.access.secret, "csrf", browser)
 
+    def session_user(self, request: Request) -> User | None:
+        return self.access.find_user(request.cookies.get(SESSION_COOKIE))
+
+    def clear_session_cookie(self, response: Response) -> None:
+        response.delete_cookie(
+            SESSION_COOKIE, httponly=True, secure=self.secure, samesite="lax"
+        )
+
+    def logout(self, request: Request, response: Response) -> None:
+        with self.access.database.begin() as db:
+            delete_session(db, request.cookies.get(SESSION_COOKIE))
+        self.clear_session_cookie(response)
+
     def read_session(self, request: Request, response: Response) -> SessionResult:
         response.headers["Cache-Control"] = "no-store"
         browser = self.browser(request)
@@ -49,10 +64,14 @@ class AccessHttp:
             signature = keyed_hash(self.access.secret, "browser", browser)
             self.cookie(response, BROWSER_COOKIE, f"{browser}.{signature}")
         token = request.cookies.get(SESSION_COOKIE)
-        authenticated = token is not None and self.access.find_user(token) is not None
-        if authenticated and token is not None:
+        user = self.access.find_user(token)
+        if user is not None and token is not None:
             self.cookie(response, SESSION_COOKIE, token)
-        return SessionResult(authenticated=authenticated, csrf=self.csrf(browser))
+        return SessionResult(
+            authenticated=user is not None,
+            csrf=self.csrf(browser),
+            email=user.email if user else None,
+        )
 
     def actor(self, request: Request) -> Actor:
         browser = self.browser(request)
@@ -64,6 +83,6 @@ class AccessHttp:
         ):
             raise HTTPException(403)
         ip = request.client.host if request.client is not None else "unknown"
-        user = self.access.find_user(request.cookies.get(SESSION_COOKIE))
+        user = self.session_user(request)
         test_context = self.dev and (user is None or user.is_test)
         return Actor(browser, ip, user, test_context)

@@ -22,3 +22,4 @@ class AccessResult(BaseModel):
 class SessionResult(BaseModel):
     authenticated: bool
     csrf: str
+    email: str | None

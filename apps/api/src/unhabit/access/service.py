@@ -224,8 +224,11 @@ class Access:
             user = User(email=email, is_test=test_context)
             db.add(user)
             db.flush()
+        return self.issue_session(db, user.id)
+
+    def issue_session(self, db: Session, owner: UUID) -> str:
         token = random_token()
-        db.add(UserSession(user_id=user.id, token_hash=token_hash(token)))
+        db.add(UserSession(user_id=owner, token_hash=token_hash(token)))
         return token
 
     def code_hash(self, email: str, code: str) -> str:

@@ -1,0 +1,243 @@
+.habit-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.habit-card {
+  position: relative;
+  display: grid;
+  grid-template-areas:
+    "copy progress"
+    "open progress";
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: start;
+  gap: 10px 15px;
+  padding: 19px 21px 13px;
+  border-color: #e0e9e3;
+  border-radius: 18px;
+  box-shadow: 0 2px 6px rgb(26 63 48 / 3%);
+}
+
+.habit-card:hover {
+  border-color: #b6cebd;
+}
+
+.habit-copy {
+  grid-area: copy;
+  min-width: 0;
+}
+
+.habit-name {
+  font-size: 21px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.habit-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #4a6058;
+  font-size: 15px;
+  line-height: 22px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.habit-result {
+  grid-area: progress;
+  align-self: center;
+  max-width: 144px;
+  padding-left: 17px;
+  border-left: 1px solid #e0e9e3;
+  color: #4a6058;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: right;
+}
+
+.habit-card .open-plan {
+  position: static;
+  grid-area: open;
+  justify-self: start;
+  min-height: 40px;
+  padding-inline: 12px;
+  font-size: 13px;
+}
+
+.habit-card .open-plan:active {
+  transform: none;
+}
+
+.open-plan::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+
+.habit-empty,
+.habit-warning {
+  padding: 19px 21px;
+  border-color: #e0e9e3;
+  border-radius: 18px;
+}
+
+.habit-empty h2 {
+  font-size: 21px;
+}
+
+.habit-dialog-title {
+  color: #172f2a;
+  font-size: clamp(23px, 6vw, 29px);
+  font-weight: 710;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.habit-dialog-plan {
+  padding: 16px 17px;
+  border: 1px solid #dfece4;
+  border-radius: 13px;
+  background: #eff7f0;
+}
+
+.habit-dialog-definition {
+  margin-top: 18px;
+}
+
+.habit-dialog-plan h3,
+.habit-dialog-definition h3 {
+  margin-bottom: 7px;
+  color: #245c46;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.habit-dialog-plan p,
+.habit-dialog-definition p {
+  line-height: 1.57;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.habit-form-page {
+  max-width: 655px;
+}
+
+.habit-form-card {
+  padding: 26px 28px;
+  border-color: #e0e9e3;
+  border-radius: 18px;
+  box-shadow: 0 2px 6px rgb(26 63 48 / 3%);
+}
+
+.habit-form {
+  display: grid;
+  gap: 20px;
+}
+
+.habit-form-label {
+  color: #172f2a;
+  font-size: 15px;
+  font-weight: 680;
+}
+
+.habit-form-hint {
+  margin-bottom: 5px;
+  color: #4a6058;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.habit-form-input {
+  min-height: 44px;
+  border-color: #7d9287;
+  color: #172f2a;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.habit-form-input[aria-invalid="true"] {
+  border-color: #993e30;
+  background: #fdf6f3;
+  color: #172f2a;
+}
+
+.habit-form-input::placeholder {
+  color: #4a6058;
+  opacity: 1;
+}
+
+.habit-form-input:focus {
+  outline: 2px solid #995a1a;
+  outline-offset: 2px;
+}
+
+.habit-form-error {
+  margin-top: 6px;
+  color: #993e30;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.habit-submit {
+  justify-self: start;
+}
+
+@media (max-width: 560px) {
+  .habit-list {
+    gap: 11px;
+  }
+
+  .habit-card {
+    grid-template-areas: "copy" "progress" "open";
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 14px 14px 10px;
+    border-radius: 15px;
+  }
+
+  .habit-card:not(:has(.habit-result)) {
+    grid-template-areas: "copy" "open";
+  }
+
+  .habit-name {
+    font-size: 19px;
+  }
+
+  .habit-preview {
+    font-size: 14px;
+  }
+
+  .habit-result {
+    max-width: none;
+    padding-left: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .habit-card .open-plan {
+    min-height: 44px;
+  }
+
+  .habit-form-card {
+    padding: 17px 15px;
+    border-radius: 15px;
+  }
+
+  .habit-form {
+    gap: 17px;
+  }
+
+  .habit-submit {
+    width: 100%;
+  }
+}

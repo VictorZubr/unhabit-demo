@@ -50,11 +50,11 @@ prototype/                Локальный прототип с отдельн�
 
 | Область и примеры ID | React | Python |
 |---|---|---|
-| Вход и аккаунт · [AUTH-01](../openspec/specs/access/spec.md#scenario-auth-01-ошибка-в-адресе), [SESSION-01](../openspec/changes/create-view-plans/specs/access/spec.md#scenario-session-01-возврат-после-перерыва), [ACCOUNT-02](../openspec/changes/manage-sessions-delete-account/specs/access/spec.md#scenario-account-02-удаление-и-регистрация-заново) | `access`, `account` | `access`, удаление аккаунта в `application` |
-| Привычки и планы · [PLAN-01](../openspec/changes/create-view-plans/specs/habits/spec.md#scenario-plan-01-возврат-к-короткому-плану) | `habits`, экран «Сегодня» | `habits`, сборка списка в `application` |
+| Вход и аккаунт · [AUTH-01](../openspec/specs/access/spec.md#scenario-auth-01-ошибка-в-адресе), [SESSION-01](../openspec/specs/access/spec.md#scenario-session-01-возврат-после-перерыва), [ACCOUNT-02](../openspec/changes/manage-sessions-delete-account/specs/access/spec.md#scenario-account-02-удаление-и-регистрация-заново) | `access`, `account` | `access`, удаление аккаунта в `application` |
+| Привычки и планы · [PLAN-01](../openspec/specs/habits/spec.md#scenario-plan-01-возврат-к-короткому-плану) | `habits`, экран «Сегодня» | `habits`, сборка списка в `application` |
 | Отметки · [EPISODE-15](../openspec/changes/progress-local-date/specs/episodes/spec.md#scenario-episode-15-успех-за-вчера) | `episodes` | `episodes`, `progress` |
 | Прогресс и поездки · [DAY-01](../openspec/changes/progress-local-date/specs/progress/spec.md#scenario-day-01-первый-день-с-эпизодом), [ZONE-01](../openspec/changes/progress-local-date/specs/progress/spec.md#scenario-zone-01-поездка-вперёд) | `habits` показывает результат, `shared/time` определяет пояс | `progress` вычисляет даты и результат |
-| Панель «Демо» · [DEMO-03](../openspec/changes/create-view-plans/specs/demo-panel/spec.md#scenario-demo-03-рабочая-сборка) | `demo` и точка входа для разработки | `demo` и сборка приложения |
+| Панель «Демо» · [DEMO-03](../openspec/specs/demo-panel/spec.md#scenario-demo-03-рабочая-сборка) | `demo` и точка входа для разработки | `demo` и сборка приложения |
 
 ## 3. Клиент на React
 
