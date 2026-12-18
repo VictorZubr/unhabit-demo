@@ -48,18 +48,18 @@ include_external_packages = true
 name = "Infrastructure stays below domain services, demo and composition"
 type = "forbidden"
 source_modules = ["unhabit.infrastructure"]
-forbidden_modules = ["unhabit.access", "unhabit.habits", "unhabit.demo", "unhabit.application", "unhabit.bootstrap", "unhabit.main"]
+forbidden_modules = ["unhabit.access", "unhabit.habits", "unhabit.episodes", "unhabit.demo", "unhabit.application", "unhabit.bootstrap", "unhabit.main"]
 
 [[tool.importlinter.contracts]]
 name = "Domain services do not depend on demo or composition"
 type = "forbidden"
-source_modules = ["unhabit.access", "unhabit.habits"]
+source_modules = ["unhabit.access", "unhabit.habits", "unhabit.episodes"]
 forbidden_modules = ["unhabit.demo", "unhabit.application", "unhabit.bootstrap", "unhabit.main"]
 
 [[tool.importlinter.contracts]]
-name = "Access and habits are independent"
+name = "Access, habits and episodes are independent"
 type = "independence"
-modules = ["unhabit.access", "unhabit.habits"]
+modules = ["unhabit.access", "unhabit.habits", "unhabit.episodes"]
 
 [[tool.importlinter.contracts]]
 name = "Application does not depend on demo or bootstrap"
@@ -74,7 +74,7 @@ source_modules = ["unhabit.demo"]
 forbidden_modules = ["unhabit.bootstrap", "unhabit.main"]
 
 [[tool.importlinter.contracts]]
-name = "Access rules stay independent of framework and infrastructure"
+name = "Domain rules stay independent of framework and infrastructure"
 type = "forbidden"
-source_modules = ["unhabit.access.rules"]
+source_modules = ["unhabit.access.rules", "unhabit.episodes.rules"]
 forbidden_modules = ["unhabit.infrastructure", "fastapi", "sqlalchemy", "pydantic"]

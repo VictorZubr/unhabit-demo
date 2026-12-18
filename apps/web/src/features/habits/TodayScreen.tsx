@@ -1,9 +1,11 @@
 import { Button, Group, Modal, Paper, Stack, Text, Title } from "@mantine/core";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import type { Today } from "./useToday";
 import "./habits.css";
 
 type Habit = Today["habits"][number];
+type RenderEpisode = (habit: Habit) => ReactNode;
 
 export function TodayScreen({
   data,
@@ -12,6 +14,7 @@ export function TodayScreen({
   atLimit,
   retry,
   add,
+  renderEpisode,
 }: {
   data?: Today;
   failed: boolean;
@@ -19,6 +22,7 @@ export function TodayScreen({
   atLimit: boolean;
   retry: () => void;
   add: () => void;
+  renderEpisode: RenderEpisode;
 }) {
   const [selected, setSelected] = useState<string>();
   const habit = data?.habits.find(({ id }) => id === selected);
@@ -33,7 +37,9 @@ export function TodayScreen({
         </Text>
       )}
       {atLimit && <Text role="alert">Можно добавить не больше трёх привычек.</Text>}
-      {data && <TodayHabits data={data} open={setSelected} add={add} />}
+      {data && (
+        <TodayHabits data={data} open={setSelected} add={add} renderEpisode={renderEpisode} />
+      )}
       <PlanDialog habit={habit} close={() => setSelected(undefined)} />
     </Stack>
   );
@@ -66,10 +72,12 @@ function TodayHabits({
   data: { habits, today },
   open,
   add,
+  renderEpisode,
 }: {
   data: Today;
   open: (id: string) => void;
   add: () => void;
+  renderEpisode: RenderEpisode;
 }) {
   return (
     <>
@@ -86,6 +94,7 @@ function TodayHabits({
                   : habit.name
               }
               open={open}
+              episode={renderEpisode(habit)}
             />
           ))}
         </ul>
@@ -112,11 +121,13 @@ function HabitCard({
   today,
   label,
   open,
+  episode,
 }: {
   habit: Habit;
   today: string;
   label: string;
   open: (id: string) => void;
+  episode: ReactNode;
 }) {
   return (
     <Paper component="li" className="habit-card" withBorder>
@@ -142,6 +153,7 @@ function HabitCard({
       >
         Открыть план
       </Button>
+      {episode}
     </Paper>
   );
 }

@@ -11,7 +11,7 @@ from unhabit.habits.schemas import HabitInput, HabitPlan
 
 LIMIT = 3
 type CreationStatus = Literal["created", "limit"]
-type HabitOperation = Literal["create", "list"]
+type HabitOperation = Literal["create", "list", "episode"]
 type RejectHabitOperation = Callable[[Session, UUID, HabitOperation], bool]
 
 

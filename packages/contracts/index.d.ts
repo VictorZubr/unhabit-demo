@@ -95,7 +95,8 @@ export interface paths {
         /** Today */
         get: operations["today_api_today_get"];
         put?: never;
-        post?: never;
+        /** Today With Pending */
+        post: operations["today_with_pending_api_today_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -113,6 +114,23 @@ export interface paths {
         put?: never;
         /** Create Habit */
         post: operations["create_habit_api_habits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/episodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Episode */
+        post: operations["create_episode_api_episodes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -170,6 +188,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/demo/reject-episode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Episode */
+        post: operations["reject_episode_api_demo_reject_episode_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/demo/habit-failure": {
         parameters: {
             query?: never;
@@ -221,6 +256,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/demo/clock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Clock */
+        get: operations["read_clock_api_demo_clock_get"];
+        put?: never;
+        /** Change Clock */
+        post: operations["change_clock_api_demo_clock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -233,10 +286,30 @@ export interface components {
             /** Retryms */
             retryMs: number;
         };
+        /** ClockCommand */
+        ClockCommand: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "pause" | "resume" | "step";
+            /** Seconds */
+            seconds?: number | null;
+        };
+        /** ClockResult */
+        ClockResult: {
+            /**
+             * Now
+             * Format: date-time
+             */
+            now: string;
+            /** Paused */
+            paused: boolean;
+        };
         /** CreateHabitResult */
         CreateHabitResult: {
             /** Habits */
-            habits: components["schemas"]["HabitPlan"][];
+            habits: components["schemas"]["TodayHabit"][];
             /**
              * Today
              * Format: date
@@ -250,6 +323,34 @@ export interface components {
         EmailInput: {
             /** Email */
             email: string;
+        };
+        /** EpisodeInput */
+        EpisodeInput: {
+            /**
+             * Habitid
+             * Format: uuid
+             */
+            habitId: string;
+            /**
+             * Operationid
+             * Format: uuid
+             */
+            operationId: string;
+            /**
+             * Pressedat
+             * Format: date-time
+             */
+            pressedAt: string;
+            /** Timezone */
+            timezone: string;
+            /**
+             * Trigger
+             * @default manual
+             * @enum {string}
+             */
+            trigger: "manual" | "timeout";
+            /** Sentat */
+            sentAt?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -275,30 +376,24 @@ export interface components {
             plan: string;
         };
         /** @enum {string} */
-        HabitOperation: "create" | "list";
-        /** HabitPlan */
-        HabitPlan: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string;
-            /** Definition */
-            definition: string;
-            /** Plan */
-            plan: string;
-            /**
-             * Startdate
-             * Format: date
-             */
-            startDate: string;
-        };
+        HabitOperation: "create" | "list" | "episode";
         /** NewDemoUser */
         NewDemoUser: {
             /** Email */
             email: string;
+        };
+        /** PendingOperation */
+        PendingOperation: {
+            /**
+             * Habitid
+             * Format: uuid
+             */
+            habitId: string;
+            /**
+             * Operationid
+             * Format: uuid
+             */
+            operationId: string;
         };
         /** SampleInput */
         SampleInput: {
@@ -327,10 +422,41 @@ export interface components {
          * @enum {string}
          */
         Status: "sent" | "active" | "verified" | "invalid_email" | "invalid_code" | "wrong" | "expired" | "exhausted" | "used" | "wait" | "delivery_failed" | "limited";
+        /** TodayHabit */
+        TodayHabit: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Definition */
+            definition: string;
+            /** Plan */
+            plan: string;
+            /**
+             * Startdate
+             * Format: date
+             */
+            startDate: string;
+            /** Markedtoday */
+            markedToday: boolean;
+        };
+        /** TodayQuery */
+        TodayQuery: {
+            /**
+             * Timezone
+             * @default UTC
+             */
+            timezone: string;
+            /** Pendingoperations */
+            pendingOperations?: components["schemas"]["PendingOperation"][];
+        };
         /** TodayResult */
         TodayResult: {
             /** Habits */
-            habits: components["schemas"]["HabitPlan"][];
+            habits: components["schemas"]["TodayHabit"][];
             /**
              * Today
              * Format: date
@@ -534,6 +660,39 @@ export interface operations {
             };
         };
     };
+    today_with_pending_api_today_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TodayQuery"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_habit_api_habits_post: {
         parameters: {
             query?: {
@@ -557,6 +716,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CreateHabitResult"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_episode_api_episodes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EpisodeInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -606,6 +796,24 @@ export interface operations {
         };
     };
     reject_list_api_demo_reject_list_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reject_episode_api_demo_reject_episode_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -690,6 +898,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewDemoUser"];
+                };
+            };
+        };
+    };
+    read_clock_api_demo_clock_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClockResult"];
+                };
+            };
+        };
+    };
+    change_clock_api_demo_clock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClockCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClockResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

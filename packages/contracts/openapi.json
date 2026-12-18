@@ -187,6 +187,42 @@
             }
           }
         }
+      },
+      "post": {
+        "summary": "Today With Pending",
+        "operationId": "today_with_pending_api_today_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TodayQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/habits": {
@@ -240,6 +276,37 @@
         }
       }
     },
+    "/api/episodes": {
+      "post": {
+        "summary": "Create Episode",
+        "operationId": "create_episode_api_episodes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EpisodeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/demo/reject-send": {
       "post": {
         "summary": "Reject Send",
@@ -266,6 +333,17 @@
       "post": {
         "summary": "Reject List",
         "operationId": "reject_list_api_demo_reject_list_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/demo/reject-episode": {
+      "post": {
+        "summary": "Reject Episode",
+        "operationId": "reject_episode_api_demo_reject_episode_post",
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -339,6 +417,60 @@
           }
         }
       }
+    },
+    "/api/demo/clock": {
+      "get": {
+        "summary": "Read Clock",
+        "operationId": "read_clock_api_demo_clock_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClockResult"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Change Clock",
+        "operationId": "change_clock_api_demo_clock_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClockCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClockResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -365,11 +497,61 @@
         ],
         "title": "AccessResult"
       },
+      "ClockCommand": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "pause",
+              "resume",
+              "step"
+            ],
+            "title": "Action"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 86400,
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "ClockCommand"
+      },
+      "ClockResult": {
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused"
+          }
+        },
+        "type": "object",
+        "required": [
+          "now",
+          "paused"
+        ],
+        "title": "ClockResult"
+      },
       "CreateHabitResult": {
         "properties": {
           "habits": {
             "items": {
-              "$ref": "#/components/schemas/HabitPlan"
+              "$ref": "#/components/schemas/TodayHabit"
             },
             "type": "array",
             "title": "Habits"
@@ -411,6 +593,59 @@
           "email"
         ],
         "title": "EmailInput"
+      },
+      "EpisodeInput": {
+        "properties": {
+          "habitId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Habitid"
+          },
+          "operationId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operationid"
+          },
+          "pressedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Pressedat"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Timezone"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "timeout"
+            ],
+            "title": "Trigger",
+            "default": "manual"
+          },
+          "sentAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "habitId",
+          "operationId",
+          "pressedAt",
+          "timezone"
+        ],
+        "title": "EpisodeInput"
       },
       "HTTPValidationError": {
         "properties": {
@@ -483,43 +718,9 @@
         "type": "string",
         "enum": [
           "create",
-          "list"
+          "list",
+          "episode"
         ]
-      },
-      "HabitPlan": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "definition": {
-            "type": "string",
-            "title": "Definition"
-          },
-          "plan": {
-            "type": "string",
-            "title": "Plan"
-          },
-          "startDate": {
-            "type": "string",
-            "format": "date",
-            "title": "Startdate"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "definition",
-          "plan",
-          "startDate"
-        ],
-        "title": "HabitPlan"
       },
       "NewDemoUser": {
         "properties": {
@@ -533,6 +734,26 @@
           "email"
         ],
         "title": "NewDemoUser"
+      },
+      "PendingOperation": {
+        "properties": {
+          "habitId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Habitid"
+          },
+          "operationId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operationid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "habitId",
+          "operationId"
+        ],
+        "title": "PendingOperation"
       },
       "SampleInput": {
         "properties": {
@@ -605,11 +826,71 @@
         ],
         "title": "Status"
       },
+      "TodayHabit": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "definition": {
+            "type": "string",
+            "title": "Definition"
+          },
+          "plan": {
+            "type": "string",
+            "title": "Plan"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Startdate"
+          },
+          "markedToday": {
+            "type": "boolean",
+            "title": "Markedtoday"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "definition",
+          "plan",
+          "startDate",
+          "markedToday"
+        ],
+        "title": "TodayHabit"
+      },
+      "TodayQuery": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Timezone",
+            "default": "UTC"
+          },
+          "pendingOperations": {
+            "items": {
+              "$ref": "#/components/schemas/PendingOperation"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Pendingoperations"
+          }
+        },
+        "type": "object",
+        "title": "TodayQuery"
+      },
       "TodayResult": {
         "properties": {
           "habits": {
             "items": {
-              "$ref": "#/components/schemas/HabitPlan"
+              "$ref": "#/components/schemas/TodayHabit"
             },
             "type": "array",
             "title": "Habits"

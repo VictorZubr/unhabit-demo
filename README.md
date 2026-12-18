@@ -6,7 +6,7 @@ Unhabit помогает отказаться от вредных привыче
 
 ## Состояние проекта
 
-[Вход по почте принят 16 декабря, создание и просмотр планов — 17 декабря 2026 года](docs/status.md). В OpenSpec действуют [правила доступа](openspec/specs/access/spec.md), [планов](openspec/specs/habits/spec.md) и [панели «Демо»](openspec/specs/demo-panel/spec.md). Принят 31 сценарий из 106. Следующая фича — [отметка и отмена эпизода](openspec/changes/record-cancel-episodes/proposal.md).
+[Вход по почте принят 16 декабря, создание и просмотр планов — 17 декабря, отметка и отмена эпизода — 18 декабря 2026 года](docs/status.md). В OpenSpec действуют [правила доступа](openspec/specs/access/spec.md), [планов](openspec/specs/habits/spec.md), [эпизодов](openspec/specs/episodes/spec.md) и [панели «Демо»](openspec/specs/demo-panel/spec.md). Принято 44 сценария из 106. Следующая фича — [прогресс и смена даты](openspec/changes/progress-local-date/proposal.md).
 
 [Запуск эталона](docs/acceptance/run.md) · [Инструкция запуска и сброса прототипа](prototype/README.md) · [Открыть локальный прототип](http://127.0.0.1:8096/) · [Текущее состояние](docs/status.md).
 
@@ -34,7 +34,7 @@ mise run dev
 
 После изменения API выполните `mise run contracts`. Схема dev и типы клиента хранятся в `packages/contracts`. Команда `mise run check` также сверяет их с FastAPI, проверяет типы, формат, сложность, графы импортов и правило часов. Отдельные команды — `mise run migrate`, `mise run arch`, `mise run test` и `mise run build`.
 
-`mise run verify` выполняет проверки проекта, серверные тесты на `unhabit_api`, сборку и сценарии [входа по почте](openspec/changes/archive/2026-12-16-email-sign-in/tasks.md#фильтры-приёмки) и [создания и просмотра планов](openspec/changes/archive/2026-12-17-create-view-plans/tasks.md#фильтры-приёмки). Для повтора на готовой сборке используйте `mise run acceptance`. Для одного сценария выполните `mise run acceptance product PLAN-01`. Команда сверяет точные пары ID и названия в списке и свежем отчёте в `playwright-report/`.
+`mise run verify` выполняет проверки проекта, серверные тесты на `unhabit_api`, сборку и сценарии [входа по почте](openspec/changes/archive/2026-12-16-email-sign-in/tasks.md#фильтры-приёмки), [создания и просмотра планов](openspec/changes/archive/2026-12-17-create-view-plans/tasks.md#фильтры-приёмки) и [отметки и отмены](openspec/changes/archive/2026-12-18-record-cancel-episodes/tasks.md#фильтры-приёмки). Для повтора на готовой сборке используйте `mise run acceptance`. Для одного сценария выполните `mise run acceptance product PLAN-01`. Команда сверяет точные пары ID и названия в списке и свежем отчёте в `playwright-report/`.
 
 Стенд запускает FastAPI на портах 18120–18122. **Таблицы приёмки в `unhabit_e2e` и отдельный Mailpit на 18026 очищаются до и после каждого сценария.** Выделяйте отдельную базу и ящик для каждого параллельного прогона. Стенд создаёт временный каталог команд для каждого набора, управляет временем и доставкой почты, наблюдает HTTP и читает PostgreSQL напрямую.
 

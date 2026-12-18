@@ -4,8 +4,10 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 
 from unhabit.access.models import User as User
+from unhabit.demo.clock import DemoClock as DemoClock
 from unhabit.demo.habits import RejectHabit as RejectHabit
 from unhabit.demo.send_failure import RejectSend as RejectSend
+from unhabit.episodes.models import Episode as Episode
 from unhabit.habits.models import Habit as Habit
 from unhabit.infrastructure.models import Base
 
