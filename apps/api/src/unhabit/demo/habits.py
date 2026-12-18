@@ -22,7 +22,9 @@ from unhabit.infrastructure.models import Base
 class RejectHabit(Base):
     __tablename__ = "demo_habit_failures"
     __table_args__ = (
-        CheckConstraint("operation IN ('create', 'list')", name="demo_habit_operation"),
+        CheckConstraint(
+            "operation IN ('create', 'list', 'episode')", name="demo_habit_operation"
+        ),
     )
 
     user_id: Mapped[UUID] = mapped_column(
@@ -126,6 +128,10 @@ def register_failure_routes(router: APIRouter, http: AccessHttp) -> None:
     @router.post("/reject-list", status_code=204)
     def reject_list(actor: Annotated[Actor, actor_required]) -> None:
         arm(actor, "list")
+
+    @router.post("/reject-episode", status_code=204)
+    def reject_episode(actor: Annotated[Actor, actor_required]) -> None:
+        arm(actor, "episode")
 
     @router.get("/habit-failure")
     def habit_failure(request: Request, response: Response) -> HabitFailureResult:

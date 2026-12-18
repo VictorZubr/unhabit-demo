@@ -4,6 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
 import { AccessScreen } from "../features/access/AccessScreen";
 import { AccountScreen } from "../features/account/AccountScreen";
+import { EpisodeControl, EpisodeNotices } from "../features/episodes/EpisodeControl";
+import { usePendingEpisodes } from "../features/episodes/usePendingEpisodes";
+import { createEpisodeClock } from "../shared/time/episodeClock";
+import type { ClockSnapshot } from "../shared/time/episodeClock";
 import { HabitForm } from "../features/habits/HabitForm";
 import type { CreateHabitResult } from "../features/habits/HabitForm";
 import { TodayScreen } from "../features/habits/TodayScreen";
@@ -18,6 +22,7 @@ export type DemoPanelProps = {
   authenticated: boolean;
   onSessionChanged: (email?: string) => void;
   onRefresh: () => void;
+  onClockChanged: (snapshot?: ClockSnapshot) => void;
 };
 
 export function App({ demo: Demo }: { demo?: ComponentType<DemoPanelProps> }) {
@@ -28,7 +33,15 @@ export function App({ demo: Demo }: { demo?: ComponentType<DemoPanelProps> }) {
   const [revision, setRevision] = useState(0);
   const [atLimit, setAtLimit] = useState(false);
   const signedInScreen = session?.authenticated ? screen : undefined;
-  const today = useToday(signedInScreen ? revision : undefined);
+  const [clock] = useState(createEpisodeClock);
+  const today = useToday(signedInScreen ? revision : undefined, session?.csrf);
+  const episodes = usePendingEpisodes({
+    csrf: session?.csrf,
+    clock,
+    onSending: today.beginOperation,
+    onFinished: today.finishOperation,
+  });
+  const clockChanged = useCallback((snapshot?: ClockSnapshot) => clock.update(snapshot), [clock]);
 
   const loadSession = useCallback(async () => {
     setFailed(false);
@@ -46,8 +59,14 @@ export function App({ demo: Demo }: { demo?: ComponentType<DemoPanelProps> }) {
     void loadSession();
   }, [loadSession]);
 
+  function clearSessionData() {
+    episodes.reset();
+    clock.update();
+    today.reset();
+  }
+
   function sessionChanged(email = "") {
-    today.replace();
+    clearSessionData();
     setAtLimit(false);
     setScreen("today");
     setSuggestedEmail(email);
@@ -56,7 +75,7 @@ export function App({ demo: Demo }: { demo?: ComponentType<DemoPanelProps> }) {
   }
 
   function signedOut() {
-    today.replace();
+    clearSessionData();
     setAtLimit(false);
     setScreen("today");
     setSuggestedEmail("");
@@ -93,6 +112,15 @@ export function App({ demo: Demo }: { demo?: ComponentType<DemoPanelProps> }) {
         atLimit={atLimit}
         retry={() => void today.read()}
         add={() => setScreen("create")}
+        renderEpisode={(habit) => (
+          <EpisodeControl
+            entry={episodes.entries.find((entry) => entry.habitId === habit.id)}
+            markedToday={habit.markedToday}
+            start={() => episodes.start(habit.id, habit.name)}
+            cancel={() => episodes.cancel(habit.id)}
+            send={() => episodes.sendNow(habit.id)}
+          />
+        )}
       />
     );
   }
@@ -106,10 +134,14 @@ export function App({ demo: Demo }: { demo?: ComponentType<DemoPanelProps> }) {
             authenticated={session.authenticated}
             onSessionChanged={sessionChanged}
             onRefresh={() => void today.read()}
+            onClockChanged={clockChanged}
           />
         )}
       </AppHeader>
-      <main data-screen={signedInScreen}>{content()}</main>
+      <main data-screen={signedInScreen}>
+        <EpisodeNotices entries={episodes.entries} outsideToday={screen !== "today"} />
+        {content()}
+      </main>
     </div>
   );
 }

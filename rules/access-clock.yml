@@ -4,6 +4,10 @@ severity: error
 message: Получите время через зависимость часов
 files:
   - apps/api/src/unhabit/access/**/*.py
+  - apps/api/src/unhabit/application/**/*.py
+  - apps/api/src/unhabit/demo/**/*.py
+  - apps/api/src/unhabit/episodes/**/*.py
+  - apps/api/src/unhabit/habits/**/*.py
 rule:
   any:
     - pattern: datetime.now($$$)

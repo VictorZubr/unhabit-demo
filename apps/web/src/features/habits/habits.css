@@ -241,3 +241,93 @@
     width: 100%;
   }
 }
+
+.habit-card {
+  grid-template-areas:
+    "copy copy progress"
+    "open episode progress";
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+}
+
+.episode-action,
+.episode-panel,
+.episode-error {
+  z-index: 2;
+  position: relative;
+}
+
+.episode-action {
+  grid-area: episode;
+  justify-self: start;
+  align-self: center;
+  font-size: 13px;
+}
+
+.habit-card .episode-action {
+  min-height: 40px;
+  padding-inline: 12px;
+}
+
+.episode-marked {
+  display: flex;
+  align-items: center;
+  color: #245c46;
+  font-weight: 650;
+}
+
+.episode-panel {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px 12px;
+  min-height: 48px;
+  padding: 5px 10px 5px 13px;
+  border-radius: 12px;
+  color: #fff;
+  background: #172f2a;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.episode-panel .mantine-Button-root {
+  color: #fff;
+  font-size: 13px;
+  padding-inline: 7px;
+}
+
+.episode-panel .mantine-Button-root:hover {
+  background: #385244;
+}
+
+.episode-error {
+  grid-column: 1 / -1;
+}
+
+.episode-notice {
+  width: fit-content;
+  margin: 0 0 12px auto;
+  padding: 8px 13px;
+  border: 1px solid #d5e6db;
+  border-radius: 10px;
+  color: #245c46;
+  background: #eaf5ee;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  .habit-card {
+    grid-template-areas: "copy copy" "progress progress" "open episode";
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
+  .habit-card:not(:has(.habit-result)) {
+    grid-template-areas: "copy copy" "open episode";
+  }
+
+  .habit-card .episode-action {
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+}

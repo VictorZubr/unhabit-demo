@@ -27,9 +27,11 @@ SUITES = {
     "product": (
         "AUTH-01 AUTH-03 AUTH-04 AUTH-05 AUTH-06 AUTH-07 AUTH-08 AUTH-09 AUTH-10 AUTH-12 AUTH-13 AUTH-14 "
         "AUTH-02 AUTH-11 SESSION-01 LIST-01 HABIT-01 HABIT-02 HABIT-06 HABIT-07 "
-        "FORM-01 FORM-03 FORM-05 PLAN-01 PLAN-02"
+        "FORM-01 FORM-03 FORM-05 PLAN-01 PLAN-02 "
+        "EPISODE-01 EPISODE-02 EPISODE-03 EPISODE-04 EPISODE-05 EPISODE-06 "
+        "EPISODE-08 EPISODE-09 EPISODE-10 EPISODE-13 EPISODE-20"
     ),
-    "panel": "DEMO-01 DEMO-15 DEMO-02 DEMO-03 DEMO-13 DEMO-16",
+    "panel": "DEMO-01 DEMO-15 DEMO-02 DEMO-03 DEMO-13 DEMO-16 DEMO-08 DEMO-17",
 }
 BUILD_MODES = {
     "dev": ("dev", None, True),
@@ -162,7 +164,7 @@ def deployment_settings(mode, port, flag):
 
 
 def start_deployment(stand, mode, port, flag, build_id, evidence_dir, catalog):
-    from stand import route_evidence
+    from stand import StandProtocol, route_evidence
 
     folder = f"prod-{flag}" if mode == "prod" else "off" if mode == "product" else mode
     dist = DIST / folder
@@ -197,7 +199,15 @@ def start_deployment(stand, mode, port, flag, build_id, evidence_dir, catalog):
             )
     app = stand.deployment(target, settings, dist)
     server = uvicorn.Server(
-        uvicorn.Config(app, host=HOST, port=port, access_log=False, log_level="warning")
+        uvicorn.Config(
+            app,
+            host=HOST,
+            port=port,
+            http=StandProtocol,
+            headers=[("Connection", "close")],
+            access_log=False,
+            log_level="warning",
+        )
     )
     worker = threading.Thread(target=server.run, daemon=True)
     worker.start()
@@ -271,6 +281,7 @@ def suite(name, ids, control):
             worker.join(timeout=10)
         stand.stop.set()
         listener.join(timeout=10)
+        stand.snapshot_db.close()
         stand.db.close()
 
 

@@ -11,12 +11,14 @@ from datetime import UTC, datetime
 from hashlib import sha256
 from http.cookies import SimpleCookie
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 import httpx
 import psycopg
 from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 from psycopg.conninfo import conninfo_to_dict
+from uvicorn.protocols.http.h11_impl import H11Protocol
 
 from unhabit.bootstrap import create_app
 from unhabit.infrastructure.mail import smtp_mail
@@ -30,6 +32,7 @@ OPERATIONS = {
     "/api/access/verify": "login",
     "/api/today": "list",
     "/api/habits": "create",
+    "/api/episodes": "episode",
 }
 current = ContextVar("exchange")
 STATES = dict(
@@ -41,7 +44,9 @@ STATES = dict(
     reject="armed",
     release="released",
     dropHeld="dropped",
+    lose="armed",
     observe="observed",
+    demoData="observed",
     clearEvents="cleared",
     preparePlan="prepared",
 )
@@ -54,6 +59,8 @@ def acceptance_database(url):
         "unhabit_e2e",
         "unhabit_plans_review",
         "unhabit_plans_probe",
+        "unhabit_episodes_review",
+        "unhabit_episodes_probe",
     }:
         raise ValueError("An explicitly reserved local acceptance database is required")
     return dsn
@@ -62,6 +69,24 @@ def acceptance_database(url):
 class Unavailable(socketserver.BaseRequestHandler):
     def handle(self):
         self.request.sendall(b"421 Temporary failure\r\n")
+
+
+class StandProtocol(H11Protocol):
+    """Expose the transport only to the isolated observer, for real connection loss."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        app = self.app
+
+        async def exchange(scope, receive, send):
+            scope["state"]["abort_exchange"] = self.abort_exchange
+            await app(scope, receive, send)
+
+        self.app = exchange
+
+    def abort_exchange(self):
+        self.cycle.disconnected = True
+        self.transport.abort()
 
 
 def refuse_delivery(address, code):
@@ -79,6 +104,7 @@ class Run:
         self.email = email
         self.inbox = inbox
         self.at = None
+        self.demo_clock_owner = None
         self.clients = set()
         self.events = []
         self.seq = 0
@@ -88,6 +114,7 @@ class Run:
         self.mail = []
         self.holds = set()
         self.rejections = set()
+        self.losses = set()
         self.gates = {}
         self.dropped = set()
         self.lease = time.monotonic() + 180
@@ -116,7 +143,6 @@ class Run:
         with self.event_lock:
             self.pending.add(request)
             self.record("sent")
-            self.record("received")
 
     def request_finished(self, request):
         with self.event_lock:
@@ -156,7 +182,9 @@ class Run:
             if payload.get("settled"):
                 self.wait_idle()
             # Keep the no-pending check and snapshot atomic with new requests.
-            return self.read_snapshot(db, payload)
+            with db.transaction():
+                db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+                return self.read_snapshot(db, payload)
 
     def read_snapshot(self, db, payload):
         email = payload.get("email", self.email)
@@ -169,6 +197,19 @@ class Run:
             "SELECT h.id, h.user_id, h.name, h.definition, h.plan, h.start_date "
             "FROM habits h JOIN users u ON u.id=h.user_id "
             "WHERE u.email=%s ORDER BY h.position",
+            (email,),
+        ).fetchall()
+        dates = dict(
+            db.execute(
+                "SELECT h.id, array_agg(e.local_date ORDER BY e.local_date) "
+                "FROM habits h JOIN episodes e ON e.habit_id=h.id "
+                "JOIN users u ON u.id=h.user_id WHERE u.email=%s GROUP BY h.id",
+                (email,),
+            ).fetchall()
+        )
+        episodes = db.execute(
+            "SELECT e.habit_id, e.local_date FROM episodes e JOIN habits h ON h.id=e.habit_id "
+            "JOIN users u ON u.id=h.user_id WHERE u.email=%s ORDER BY e.local_date, e.habit_id",
             (email,),
         ).fetchall()
         return dict(
@@ -185,14 +226,29 @@ class Run:
                     definition=definition,
                     plan=plan,
                     start=start.isoformat(),
-                    dates=[],
+                    dates=[day.isoformat() for day in dates.get(habit, [])],
                 )
                 for habit, owner, name, definition, plan, start in habits
             ],
-            episodes=[],
+            episodes=[
+                dict(habit=str(habit), date=day.isoformat()) for habit, day in episodes
+            ],
+            domainTime=self.domain_time(db),
             settings=[],
             sessionCookie="unhabit_session",
         )
+
+    def domain_time(self, db):
+        clock = db.execute(
+            "SELECT c.anchor_at, c.base_at, c.paused FROM demo_clocks c "
+            "WHERE c.user_id=%s",
+            (self.demo_clock_owner,),
+        ).fetchone()
+        now = self.now()
+        if clock:
+            anchor, base, paused = clock
+            now = anchor if paused else anchor + (now - base)
+        return round(now.timestamp() * 1000)
 
     def wait_idle(self):
         if not self.event_lock.wait_for(lambda: not self.pending, timeout=6):
@@ -206,7 +262,7 @@ class Run:
         elif command == "clearEvents":
             with self.event_lock:
                 self.events.clear()
-        elif command in ("hold", "reject", "release", "dropHeld"):
+        elif command in ("hold", "reject", "release", "dropHeld", "lose"):
             self.delivery_command(command, payload)
         elif command == "preparePlan":
             prepare_plan(db, payload)
@@ -218,9 +274,18 @@ class Run:
 
     def delivery_command(self, command, payload):
         operation = payload["operation"]
+        point = payload.get("point", "response")
         if (
-            operation not in {"send", "list", "create"}
-            or payload.get("point", "response") != "response"
+            command == "lose"
+            and operation == "episode"
+            and point in {"request", "response"}
+        ):
+            with self.event_lock:
+                self.losses.add((operation, point))
+            return
+        if (
+            operation not in {"send", "list", "create", "episode"}
+            or point != "response"
         ):
             raise ValueError("Unsupported operation")
         with self.event_lock:
@@ -233,6 +298,14 @@ class Run:
                 if command == "dropHeld":
                     self.dropped.add(request)
                 self.gates.pop(request).set()
+
+    def take_loss(self, operation, point):
+        with self.event_lock:
+            key = (operation, point)
+            if key not in self.losses:
+                return False
+            self.losses.remove(key)
+            return True
 
     def take_rejection(self, operation):
         with self.event_lock:
@@ -297,7 +370,7 @@ def document_headers(scope, send, target):
     return forward
 
 
-async def operation_key(receive):
+async def request_body(receive):
     messages = [await receive()]
     while messages[-1].get("more_body"):
         messages.append(await receive())
@@ -305,14 +378,41 @@ async def operation_key(receive):
         body = json.loads(b"".join(message.get("body", b"") for message in messages))
     except ValueError, UnicodeError:
         body = {}
-    key = body.get("operationId") if isinstance(body, dict) else None
     queued = iter(messages)
 
     async def replay():
         message = next(queued, None)
         return message if message is not None else await receive()
 
-    return key if isinstance(key, str) else None, replay
+    return body if isinstance(body, dict) else {}, replay
+
+
+def episode_facts(body):
+    pressed = datetime.fromisoformat(body["pressedAt"])
+    facts = dict(
+        key=body["operationId"],
+        habit=body["habitId"],
+        date=pressed.astimezone(ZoneInfo(body["timezone"])).date().isoformat(),
+        cause=body["trigger"],
+    )
+    if body.get("sentAt"):
+        facts["clientAt"] = round(
+            datetime.fromisoformat(body["sentAt"]).timestamp() * 1000
+        )
+    return facts
+
+
+def list_exclusions(run, body, identity):
+    pairs = body.get("pendingOperations", [])
+    return [
+        dict(habit=event["habit"], operationId=event["key"], date=event["date"])
+        for pair in pairs
+        for event in run.events
+        if event["phase"] == "sent"
+        and event.get("habit") == pair["habitId"]
+        and event.get("key") == pair["operationId"]
+        and event.get("owner") == identity.get("owner")
+    ]
 
 
 def response_facts(operation, body):
@@ -321,7 +421,6 @@ def response_facts(operation, body):
     return dict(
         habits=[habit["name"] for habit in body["habits"]],
         localDate=body["today"],
-        excluded=[],
     )
 
 
@@ -427,6 +526,9 @@ class BrowserStand:
         if not self.db.execute("SELECT pg_try_advisory_lock(18120)").fetchone()[0]:
             self.db.close()
             raise RuntimeError("A reserved, exclusive acceptance database is required")
+        self.snapshot_db = psycopg.connect(
+            acceptance_database(database), autocommit=True
+        )
         self.stop = threading.Event()
 
     def deployment(self, target, settings, dist):
@@ -458,6 +560,7 @@ class BrowserStand:
         if scope["type"] != "http":
             return await app(scope, receive, send)
         headers = dict(scope["headers"])
+        abort = scope["state"].pop("abort_exchange")
         client = headers.pop(b"x-e2e-client", b"").decode()
         scope["headers"] = list(headers.items())
         run = self.run
@@ -466,23 +569,46 @@ class BrowserStand:
             return await send({"type": "http.response.body", "body": b""})
         operation = OPERATIONS.get(scope["path"])
         if not operation:
+            if scope["path"] == "/api/demo/clock":
+                run.demo_clock_owner = self.identity(headers).get("owner")
             return await app(scope, receive, document_headers(scope, send, target))
         identity = self.identity(headers)
-        if operation == "create":
-            key, receive = await operation_key(receive)
-            if key:
-                identity["key"] = key
+        facts, receive = await self.request_facts(
+            operation, scope, receive, run, identity
+        )
         request = str(uuid4())
         token = current.set(
-            dict(operation=operation, client=client, request=request, **identity)
+            dict(
+                operation=operation, client=client, request=request, **identity, **facts
+            )
         )
         run.request_started(request)
-        forward = self.observer(send, run, operation)
         try:
-            await app(scope, receive, forward)
+            if run.take_loss(operation, "request"):
+                run.record("lost")
+                abort()
+            else:
+                run.record("received")
+                await app(scope, receive, self.observer(send, run, operation, abort))
         finally:
             run.request_finished(request)
             current.reset(token)
+
+    async def request_facts(self, operation, scope, receive, run, identity):
+        if operation == "create":
+            body, receive = await request_body(receive)
+            return dict(
+                key=body["operationId"]
+            ) if "operationId" in body else {}, receive
+        if operation == "episode":
+            body, receive = await request_body(receive)
+            return episode_facts(body), receive
+        if operation == "list":
+            body = {}
+            if scope["method"] == "POST":
+                body, receive = await request_body(receive)
+            return dict(excluded=list_exclusions(run, body, identity)), receive
+        return {}, receive
 
     def identity(self, headers):
         cookie = SimpleCookie(headers.get(b"cookie", b"").decode())
@@ -502,7 +628,7 @@ class BrowserStand:
         ).fetchone()
         return str(match[0]) if match else None
 
-    def observer(self, send, run, operation):
+    def observer(self, send, run, operation, abort):
         start = None
 
         async def forward(message):
@@ -515,18 +641,20 @@ class BrowserStand:
             self.observe_habit_result(run, operation, result)
             if operation != "send":
                 await wait_for_response(run, operation)
-            await send(start)
-            if current.get()["request"] in run.dropped:
+            if current.get()["request"] in run.dropped or run.take_loss(
+                operation, "response"
+            ):
                 run.record("lost")
-                # End the TCP exchange before any response body reaches the client.
-                raise ConnectionAbortedError("Acceptance stand dropped a held response")
+                abort()
+                return
+            await send(start)
             await send(message)
             run.record("delivered", outcome=result, **response_facts(operation, body))
 
         return forward
 
     def observe_habit_result(self, run, operation, result):
-        if operation in {"list", "create"} and result != "ok":
+        if operation in {"list", "create", "episode"} and result != "ok":
             run.record("rejected", outcome=result)
         if operation == "create" and result == "ok":
             # Check the committed row through the observer's own connection.
@@ -534,12 +662,21 @@ class BrowserStand:
             if habit:
                 current.get()["habit"] = habit
                 run.record("committed")
+        if operation == "episode" and result == "ok":
+            event = current.get()
+            row = self.db.execute(
+                "SELECT e.operation_id FROM episodes e JOIN habits h ON h.id=e.habit_id "
+                "WHERE h.user_id=%s AND e.habit_id=%s AND e.local_date=%s",
+                (event["owner"], event["habit"], event["date"]),
+            ).fetchone()
+            if row and str(row[0]) == event["key"]:
+                run.record("committed")
 
     def reset(self):
         # The launcher reserves this database and inbox exclusively for the suite.
         self.db.execute(
-            "TRUNCATE habits, sessions, users, auth_codes, request_limits, "
-            "demo_send_failures, demo_habit_failures"
+            "TRUNCATE episodes, habits, sessions, users, auth_codes, request_limits, "
+            "demo_send_failures, demo_habit_failures, demo_clocks"
         )
         httpx.delete(self.inbox, trust_env=False).raise_for_status()
 
@@ -578,7 +715,7 @@ class BrowserStand:
             ok=True,
             state=STATES[command],
             applied=req.get("payload"),
-            data=run.snapshot(self.db, payload),
+            data=run.snapshot(self.snapshot_db, payload),
         )
         if command == "begin":
             result["target"] = self.target

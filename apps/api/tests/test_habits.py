@@ -55,6 +55,7 @@ def test_persistent_plans_have_full_text_and_are_scoped_by_owner(
         "definition": "э" * 200,
         "plan": "к" + "и" * 299,
         "startDate": "2026-12-17",
+        "markedToday": False,
     }
     sign_in(stand, second, f"other-{email}")
     assert second.client.get(TODAY).json()["habits"] == []
